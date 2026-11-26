@@ -56,10 +56,17 @@ const Savings = () => {
 
   const today = new Date();
 
+  // Open month: from the 11th the next month is open, otherwise the current one.
+  const openMonth = today.getDate() >= 11
+    ? (today.getMonth() === 11 ? 1 : today.getMonth() + 2)
+    : today.getMonth() + 1;
+  const openYear  = today.getDate() >= 11 && today.getMonth() === 11
+    ? today.getFullYear() + 1 : today.getFullYear();
+
   const emptyForm = {
     memberId: '', amount: '',
-    month: today.getMonth() + 1,
-    year:  today.getFullYear(),
+    month: openMonth,
+    year:  openYear,
     paymentDate: today.toISOString().split('T')[0],
     notes: '',
   };
@@ -185,7 +192,7 @@ const Savings = () => {
 
   const renderPaymentBanner = () => {
     if (!paymentStatus) return null;
-    const { isLate, finalMonth, finalYear, windowStart, windowEnd } = paymentStatus;
+    const { isLate, windowStart, windowEnd } = paymentStatus;
     const fmtDate = (d) => d.toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' });
 
     if (!isLate) {
@@ -204,13 +211,13 @@ const Savings = () => {
     return (
       <div style={{ background: '#ffebee', padding: '14px 16px', borderRadius: '8px', marginBottom: '16px', border: '2px solid #e53935' }}>
         <p style={{ margin: 0, color: '#c62828', fontWeight: 'bold', fontSize: '14px', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <AlertTriangle size={15} /> LATE PAYMENT — Window for {getMonthName(Number(formData.month))} {formData.year} has closed.
+          <AlertTriangle size={15} /> NOT ALLOWED — {getMonthName(Number(formData.month))} {formData.year} can only be paid within its window.
         </p>
         <p style={{ margin: '6px 0 0', color: '#b71c1c', fontSize: '13px' }}>
-          Window was: {fmtDate(windowStart)} → {fmtDate(windowEnd)}
+          Window: {fmtDate(windowStart)} → {fmtDate(windowEnd)}. The payment date is outside it.
         </p>
         <p style={{ margin: '6px 0 0', color: '#c62828', fontSize: '13px', fontWeight: 600 }}>
-          Amount will be pushed to <strong>{getMonthName(finalMonth)} {finalYear}</strong> + KES 500 fine.
+          Late savings are not accepted. Members who miss the deadline are fined KES 500 automatically.
         </p>
       </div>
     );
@@ -468,8 +475,8 @@ const Savings = () => {
                   <button
                     type="submit"
                     className="btn-primary"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, opacity: actionLoading ? 0.6 : 1 }}
-                    disabled={actionLoading}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, opacity: (actionLoading || (!editingId && paymentStatus?.isLate)) ? 0.6 : 1 }}
+                    disabled={actionLoading || (!editingId && !!paymentStatus?.isLate)}
                   >
                     {editingId
                       ? <><Save size={14} /> {actionLoading ? 'Saving…' : 'Save Changes'}</>

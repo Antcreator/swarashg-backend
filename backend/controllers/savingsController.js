@@ -1,5 +1,7 @@
 const { Member, Savings, Fine, sequelize } = require('../models');
 const { Op } = require('sequelize');
+const missed = require('../services/missedSavingsFines');
+const { nairobiParts, windowOf } = missed;
 
 // ─── GET /savings ───────────────────────────────────────────────
 const getAllSavings = async (req, res) => {
@@ -79,104 +81,37 @@ const recordSavings = async (req, res) => {
       return res.status(404).json({ message: 'Member not found or inactive' });
     }
 
-    const payDate  = paymentDate ? new Date(paymentDate) : new Date();
-    const payDay   = payDate.getDate();
-    const payMonth = payDate.getMonth() + 1;
-    const payYear  = payDate.getFullYear();
-
     const targetMonth = Number(month);
     const targetYear  = Number(year);
+    const payDate     = paymentDate ? new Date(paymentDate) : new Date();
 
-    let windowStartMonth = targetMonth - 1;
-    let windowStartYear  = targetYear;
-    if (windowStartMonth === 0) {
-      windowStartMonth = 12;
-      windowStartYear  = targetYear - 1;
-    }
-
-    const windowStart = new Date(windowStartYear, windowStartMonth - 1, 11);
-    const windowEnd   = new Date(targetYear, targetMonth - 1, 10);
-    const payDateOnly = new Date(payYear, payMonth - 1, payDay);
-
-    const isWithinWindow = (payDateOnly >= windowStart && payDateOnly <= windowEnd);
-    const isLate         = !isWithinWindow;
-
-    let finalMonth = targetMonth;
-    let finalYear  = targetYear;
-    let fineAmount = 0;
-
-    if (isLate) {
-      fineAmount = 500;
-      finalMonth = targetMonth === 12 ? 1         : targetMonth + 1;
-      finalYear  = targetMonth === 12 ? targetYear + 1 : targetYear;
-    }
-
-    if (isLate) {
-      const existingForFinal = await Savings.findOne({
-        where: { memberId, month: finalMonth, year: finalYear },
+    // No late savings: the payment date must fall inside the window
+    // (11th of previous month → 10th of the target month, Nairobi time).
+    const pp = nairobiParts(payDate);
+    const pYmd = pp.year * 10000 + pp.month * 100 + pp.day;
+    const w = windowOf(targetMonth, targetYear);
+    if (pYmd < w.start || pYmd > w.end) {
+      return res.status(400).json({
+        message: `Savings for ${targetMonth}/${targetYear} can only be paid from the 11th of the previous month to the 10th of ${targetMonth}/${targetYear}. ` +
+          'Late savings are not accepted — a missed deadline is fined KES 500 automatically.',
       });
+    }
 
-      if (existingForFinal) {
-        existingForFinal.amount = Number(existingForFinal.amount) + Number(amount);
-        existingForFinal.notes  = [
-          existingForFinal.notes,
-          `Additional late deposit of KES ${amount} on ${payDate.toDateString()} for ${targetMonth}/${targetYear}. ${notes || ''}`,
-        ].filter(Boolean).join(' | ');
-        await existingForFinal.save();
-
-        await Fine.create({
-          memberId,
-          fineType:    'savings_late',
-          amount:      fineAmount,
-          month:       finalMonth,
-          year:        finalYear,
-          referenceId: existingForFinal.id,
-          notes:       `Late savings deposit for ${targetMonth}/${targetYear}, pushed to ${finalMonth}/${finalYear}`,
-        });
-
-        return res.status(200).json({
-          message: `Late deposit added to existing record for ${finalMonth}/${finalYear} with KES 500 fine.`,
-          savings: existingForFinal,
-          warning: `Original month ${targetMonth}/${targetYear} → Recorded as ${finalMonth}/${finalYear}`,
-        });
-      }
+    const existing = await Savings.findOne({ where: { memberId, month: targetMonth, year: targetYear, isPaid: true } });
+    if (existing && !/AGM fee/i.test(existing.notes || '') && Number(existing.amount) > 0) {
+      existing.amount      = Number(existing.amount) + Number(amount);
+      existing.paymentDate = payDate;
+      existing.notes       = [existing.notes, notes].filter(Boolean).join(' | ');
+      await existing.save();
+      return res.status(200).json({ message: 'Savings added to existing record', savings: existing });
     }
 
     const saving = await Savings.create({
-      memberId,
-      amount,
-      month:       finalMonth,
-      year:        finalYear,
-      paymentDate: payDate,
-      isPaid:      true,
-      isLate,
-      fineAmount,
-      notes: isLate
-        ? `Late payment for ${targetMonth}/${targetYear}, pushed to ${finalMonth}/${finalYear}. ${notes || ''}`.trim()
-        : notes,
+      memberId, amount, month: targetMonth, year: targetYear,
+      paymentDate: payDate, isPaid: true, isLate: false, fineAmount: 0, notes,
     });
 
-    if (isLate) {
-      await Fine.create({
-        memberId,
-        fineType:    'savings_late',
-        amount:      fineAmount,
-        month:       finalMonth,
-        year:        finalYear,
-        referenceId: saving.id,
-        notes:       `Late savings payment for ${targetMonth}/${targetYear}, pushed to ${finalMonth}/${finalYear}`,
-      });
-    }
-
-    return res.status(201).json({
-      message: isLate
-        ? `Savings recorded as LATE. Amount pushed to ${finalMonth}/${finalYear} with KES 500 fine.`
-        : 'Savings recorded successfully',
-      savings: saving,
-      warning: isLate
-        ? `Original month ${targetMonth}/${targetYear} → Recorded as ${finalMonth}/${finalYear}`
-        : null,
-    });
+    return res.status(201).json({ message: 'Savings recorded successfully', savings: saving });
   } catch (error) {
     console.error('Record savings error:', error);
     return res.status(500).json({ message: 'Failed to record savings' });
@@ -278,7 +213,25 @@ const getMonthlySavingsReport = async (req, res) => {
   }
 };
 
+// ─── GET /savings/open-month ────────────────────────────────────
+const getOpenMonthInfo = (_req, res) => res.json(missed.getOpenMonth());
+
+// ─── GET /savings/missed/preview ────────────────────────────────
+const previewMissedFines = async (_req, res) => {
+  try { return res.json(await missed.previewMissed()); }
+  catch (e) { console.error('Preview missed error:', e); return res.status(500).json({ message: 'Failed to preview missed savings' }); }
+};
+
+// ─── POST /savings/missed/apply ─────────────────────────────────
+const applyMissedFines = async (_req, res) => {
+  try {
+    const r = await missed.applyMissed();
+    return res.json({ message: `Created ${r.created} fine(s)`, ...r });
+  } catch (e) { console.error('Apply missed error:', e); return res.status(500).json({ message: 'Failed to apply missed savings fines' }); }
+};
+
 module.exports = {
+  getOpenMonthInfo, previewMissedFines, applyMissedFines,
   getAllSavings,
   getSavingsStats,
   getMemberSavings,

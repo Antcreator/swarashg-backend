@@ -6,6 +6,9 @@ const savingsController = require('../controllers/savingsController');
 router.use(authenticateToken);
 
 router.get('/stats',               requireAdmin,     savingsController.getSavingsStats);
+router.get('/open-month',                            savingsController.getOpenMonthInfo);
+router.get('/missed/preview',      requireAdminOnly, savingsController.previewMissedFines);
+router.post('/missed/apply',       requireAdminOnly, savingsController.applyMissedFines);
 router.get('/',                                      savingsController.getAllSavings);
 router.get('/member/:memberId',    requireAdmin,     savingsController.getMemberSavings);
 router.get('/report/:month/:year', requireAdmin,     savingsController.getMonthlySavingsReport);

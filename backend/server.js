@@ -6,6 +6,7 @@ const bcrypt    = require('bcrypt');
 const path      = require('path');
 const sequelize = require('./config/database');
 const models    = require('./models');
+const savingsFines = require('./services/missedSavingsFines');
 
 const authRoutes            = require('./routes/auth');
 const memberRoutes          = require('./routes/members');
@@ -94,6 +95,9 @@ async function seedAdmin() {
     await sequelize.sync({ force: false });
 
     await seedAdmin();
+
+    // Hourly missed-savings fine check (idle until the admin confirms the first backfill)
+    savingsFines.startScheduler();
 
     app.listen(PORT, () => {
       console.log(`

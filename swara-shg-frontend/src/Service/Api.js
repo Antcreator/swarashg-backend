@@ -65,6 +65,9 @@ export const savingsAPI = {
   create:          (savingsData)     => api.post('/savings', savingsData),
   update:          (id, savingsData) => api.put(`/savings/${id}`, savingsData),
   delete:          (id)              => api.delete(`/savings/${id}`),
+  openMonth:       ()                => api.get('/savings/open-month'),
+  missedPreview:   ()                => api.get('/savings/missed/preview'),
+  missedApply:     ()                => api.post('/savings/missed/apply'),
 };
 
 // Loans API

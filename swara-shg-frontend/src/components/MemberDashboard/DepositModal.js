@@ -62,7 +62,7 @@ const getDefaultTargetMonth = () => {
 };
 
 // ─── Payment Status Banner ────────────────────────────────────
-const PaymentStatusBanner = ({ month, year, label = 'Saving' }) => {
+const PaymentStatusBanner = ({ month, year, label = 'Saving', noLate = false }) => {
   if (!month || !year) return null;
   const fmtDate = (d) =>
     d.toLocaleDateString('en-KE', { day:'numeric', month:'short', year:'numeric' });
@@ -78,6 +78,23 @@ const PaymentStatusBanner = ({ month, year, label = 'Saving' }) => {
         </p>
         <p style={{ margin:'5px 0 0', color:'#388e3c', fontSize:'12px' }}>
           Window: {fmtDate(windowStart)} → {fmtDate(windowEnd)}
+        </p>
+      </div>
+    );
+  }
+  if (noLate) {
+    const open = getDefaultTargetMonth();
+    return (
+      <div style={{ background:'#ffebee', padding:'12px 14px', borderRadius:'8px', marginTop:'10px', border:'1.5px solid #e53935' }}>
+        <p style={{ margin:0, color:'#c62828', fontWeight:'bold', fontSize:'13px', display:'flex', alignItems:'center', gap:6 }}>
+          <AlertTriangle size={14} />
+          NOT ALLOWED — {getMonthName(Number(month))} {year} is not open for savings.
+        </p>
+        <p style={{ margin:'4px 0 0', color:'#b71c1c', fontSize:'12px' }}>
+          Window: {fmtDate(windowStart)} → {fmtDate(windowEnd)}. Late savings are not accepted — a missed deadline is fined KES 500.
+        </p>
+        <p style={{ margin:'4px 0 0', color:'#c62828', fontSize:'12px', fontWeight:600 }}>
+          You can currently save for {getMonthName(open.month)} {open.year}.
         </p>
       </div>
     );
@@ -422,6 +439,10 @@ const DepositModal = ({
     if (Number(formData.savings) > 0) {
       if (!formData.savingsMonth) errs.savingsMonth = 'Select a month for savings';
       if (!formData.savingsYear)  errs.savingsYear  = 'Enter a year for savings';
+      if (formData.savingsMonth && formData.savingsYear &&
+          evaluatePayment(Number(formData.savingsMonth), Number(formData.savingsYear)).isLate) {
+        errs.savingsMonth = 'Late savings are not accepted — choose the open month';
+      }
     }
     if (Number(formData.chamaaPayment) > 0) {
       if (checkedSlotIds.length === 0)
@@ -714,7 +735,7 @@ const DepositModal = ({
                                   {errors.savingsYear && <span className="dm-error"><AlertCircle size={12} />{errors.savingsYear}</span>}
                                 </div>
                               </div>
-                              <PaymentStatusBanner month={formData.savingsMonth} year={formData.savingsYear} label="Saving" />
+                              <PaymentStatusBanner month={formData.savingsMonth} year={formData.savingsYear} label="Saving" noLate />
                             </div>
                           )}
                         </div>

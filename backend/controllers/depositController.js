@@ -7,6 +7,7 @@ const {
 const { recordAgmFeeFromDeposit } = require('./agmFeeController');
 const { sendEmail }    = require('../services/emailService');
 const emailTemplates   = require('../services/emailTemplates');
+const savingsFines     = require('../services/missedSavingsFines');
 
 const CHAMAA_AMOUNT = 2030; // Fixed contribution per slot per month
 const AGM_FEE_ANNUAL = 2000; // Annual AGM fee per member (keep in sync with agmFeeController)
@@ -152,6 +153,14 @@ const createDeposit = async (req, res) => {
           message: 'savingsMonth and savingsYear are required when savings amount is provided',
         });
       }
+      const sm = Number(distribution.savingsMonth), sy = Number(distribution.savingsYear);
+      if (!savingsFines.isWindowOpen(sm, sy)) {
+        const open = savingsFines.getOpenMonth();
+        return res.status(400).json({
+          message: `Savings for ${sm}/${sy} can no longer be paid (or is not open yet). ` +
+            `Late savings are not accepted. Savings can currently be paid for ${open.month}/${open.year}.`,
+        });
+      }
     }
 
     const distributedTotal =
@@ -280,20 +289,26 @@ const approveDeposit = async (req, res) => {
       const targetMonth = Number(deposit.savingsMonth) || (currentDate.getMonth() + 1);
       const targetYear  = Number(deposit.savingsYear)  || currentYear;
 
-      const { isLate, finalMonth, finalYear, fineAmount } =
-        evaluateLatePayment(targetMonth, targetYear, currentDate);
+      // Judged by SUBMISSION time, not approval time. No late savings.
+      const submittedAt = deposit.distributionRequestedAt || deposit.createdAt;
+      if (!savingsFines.isWindowOpen(targetMonth, targetYear, submittedAt)) {
+        await transaction.rollback();
+        return res.status(400).json({
+          message: `Savings for ${targetMonth}/${targetYear} were submitted outside the payment window ` +
+            '(11th of the previous month – 10th). Late savings are not accepted. Please reject this deposit.',
+        });
+      }
+      const finalMonth = targetMonth, finalYear = targetYear;
 
       const existingSavings = await Savings.findOne({
-        where: { memberId: deposit.memberId, month: finalMonth, year: finalYear },
+        where: { memberId: deposit.memberId, month: finalMonth, year: finalYear, isPaid: true,
+                 amount: { [Op.gt]: 0 } },
         transaction,
       });
 
-      if (existingSavings) {
+      if (existingSavings && !/AGM fee/i.test(existingSavings.notes || '')) {
         existingSavings.amount      = Number(existingSavings.amount) + Number(deposit.savingsAmount);
-        existingSavings.isPaid      = true;
-        existingSavings.isLate      = existingSavings.isLate || isLate;
-        existingSavings.paymentDate = currentDate;
-        existingSavings.fineAmount  = Number(existingSavings.fineAmount || 0) + fineAmount;
+        existingSavings.paymentDate = submittedAt;
         existingSavings.notes       = existingSavings.notes
           ? `${existingSavings.notes}; From deposit ${deposit.mpesaCode}`
           : `From deposit ${deposit.mpesaCode}`;
@@ -304,24 +319,12 @@ const approveDeposit = async (req, res) => {
           amount:      deposit.savingsAmount,
           month:       finalMonth,
           year:        finalYear,
-          paymentDate: currentDate,
-          savingDate:  currentDate,
+          paymentDate: submittedAt,
+          savingDate:  submittedAt,
           isPaid:      true,
-          isLate,
-          fineAmount,
+          isLate:      false,
+          fineAmount:  0,
           notes: `From deposit ${deposit.mpesaCode}`,
-        }, { transaction });
-      }
-
-      if (isLate && fineAmount > 0) {
-        await Fine.create({
-          memberId: deposit.memberId,
-          fineType: 'savings_late',
-          amount:   fineAmount,
-          month:    finalMonth,
-          year:     finalYear,
-          isPaid:   false,
-          notes:    `Auto-generated: late savings payment via deposit ${deposit.mpesaCode}`,
         }, { transaction });
       }
     }
@@ -610,6 +613,13 @@ const rejectDeposit = async (req, res) => {
     deposit.confirmedAt        = new Date();
     deposit.rejectionReason    = reason || 'No reason provided';
     await deposit.save();
+
+    // A rejected savings deposit no longer shields the member from the missed-savings fine.
+    try {
+      if (Number(deposit.savingsAmount) > 0) {
+        await savingsFines.fineIfDue(deposit.memberId, Number(deposit.savingsMonth), Number(deposit.savingsYear));
+      }
+    } catch (fineErr) { console.error('Missed-savings fine on reject failed:', fineErr.message); }
 
     try {
       const { createNotification } = require('./notificationController');
