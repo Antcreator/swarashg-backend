@@ -5,7 +5,7 @@ const { Op } = require('sequelize');
 const {
   Member, ChamaaCycle, ChamaaParticipant, ChamaaContribution, Deposit, Fine, sequelize,
 } = require('../models');
-const savingsSvc = require('./MissedChamaaFines');
+const savingsSvc = require('./missedSavingsFines');
 
 const FINE_AMOUNT = 500;
 const BACKFILL_FROM = savingsSvc.BACKFILL_FROM; // May 2026
