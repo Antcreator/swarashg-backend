@@ -7,7 +7,7 @@ import { useIsStaff } from '../Protected Route/Protectedroute';
 import '../MembersManagementAdmin/Members.css';
 import {
   AlertTriangle, PiggyBank, RefreshCw, Check, X, Trash2,
-  CheckCircle, ArrowLeft, Banknote,
+  CheckCircle, ArrowLeft, Banknote, Download, FileText, FileSpreadsheet, ChevronDown,
 } from 'lucide-react';
 
 const POLL_INTERVAL_MS = 15_000;
@@ -31,6 +31,13 @@ const FinesPage = () => {
   const [refreshing, setRefreshing]   = useState(false);
 
   const pollRef = useRef(null);
+  const [exportOpen, setExportOpen] = useState(null); // fine type whose menu is open
+
+  useEffect(() => {
+    const close = () => setExportOpen(null);
+    document.addEventListener('click', close);
+    return () => document.removeEventListener('click', close);
+  }, []);
 
   const fetchFines = async (silent = false) => {
     try {
@@ -99,6 +106,92 @@ const FinesPage = () => {
 
   const tabTotal = filtered.reduce((s, f) => s + Number(f.amount || 0), 0);
 
+  const TYPE_LABELS = {
+    savings_late: 'Savings Fines', chamaa_late: 'Chamaa Fines',
+    loan_arrears: 'Arrears Fines', loan_default: 'Default Fines',
+  };
+
+  const rowsFor = (type) => fines
+    .filter(f => f.fineType === type)
+    .map(f => ({
+      member: `${f.member?.firstName || ''} ${f.member?.lastName || ''}`.trim(),
+      amount: Number(f.amount || 0),
+      period: f.month ? `${MONTHS[f.month - 1]} ${f.year}` : String(f.year || ''),
+      status: f.isPaid ? 'Paid' : 'Unpaid',
+      notes:  f.notes || '',
+    }));
+
+  const stamp = () => new Date().toISOString().slice(0, 10);
+
+  const exportCSV = (type) => {
+    const rows = rowsFor(type);
+    if (rows.length === 0) { alert(`No ${TYPE_LABELS[type].toLowerCase()} to export`); return; }
+    const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const lines = [['#', 'Member', 'Amount (KES)', 'Month / Year', 'Status', 'Notes'].map(esc).join(',')];
+    rows.forEach((r, i) => lines.push([i + 1, r.member, r.amount, r.period, r.status, r.notes].map(esc).join(',')));
+    lines.push(['', 'TOTAL', rows.reduce((t, r) => t + r.amount, 0), '', '', ''].map(esc).join(','));
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `${type}-fines-${stamp()}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const exportPDF = (type) => {
+    const rows = rowsFor(type);
+    if (rows.length === 0) { alert(`No ${TYPE_LABELS[type].toLowerCase()} to export`); return; }
+    const h = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const total = rows.reduce((t, r) => t + r.amount, 0);
+    const unpaid = rows.filter(r => r.status === 'Unpaid').reduce((t, r) => t + r.amount, 0);
+    const body = rows.map((r, i) => `<tr><td>${i + 1}</td><td>${h(r.member)}</td><td style="text-align:right">${r.amount.toLocaleString('en-KE')}</td><td>${h(r.period)}</td><td>${r.status}</td><td>${h(r.notes)}</td></tr>`).join('');
+    const w = window.open('', '_blank');
+    if (!w) { alert('Please allow pop-ups to download the PDF'); return; }
+    w.document.write(`<!doctype html><html><head><title>${TYPE_LABELS[type]} ${stamp()}</title>
+      <style>body{font-family:Arial,sans-serif;padding:24px;color:#222}h1{font-size:20px;margin:0}p{color:#666;font-size:12px}
+      table{width:100%;border-collapse:collapse;font-size:12px;margin-top:14px}th,td{border:1px solid #ccc;padding:6px 8px;text-align:left}
+      th{background:#f0f0f0}tfoot td{font-weight:bold;background:#fafafa}</style></head><body>
+      <h1>Swara SHG — ${TYPE_LABELS[type]}</h1>
+      <p>Generated ${new Date().toLocaleString('en-KE')} · ${rows.length} record(s)</p>
+      <table><thead><tr><th>#</th><th>Member</th><th>Amount (KES)</th><th>Month / Year</th><th>Status</th><th>Notes</th></tr></thead>
+      <tbody>${body}</tbody>
+      <tfoot><tr><td colspan="2">Total</td><td style="text-align:right">${total.toLocaleString('en-KE')}</td><td colspan="3">Unpaid: KES ${unpaid.toLocaleString('en-KE')}</td></tr></tfoot></table>
+      <script>window.onload=function(){window.print();}</script></body></html>`);
+    w.document.close();
+  };
+
+  const ExportCard = ({ type, bg, border, color, label, value }) => {
+    const open = exportOpen === type;
+    return (
+      <div style={{ position:'relative' }}>
+        <div role="button" tabIndex={0}
+          onClick={(e) => { e.stopPropagation(); setExportOpen(open ? null : type); }}
+          style={{ background:bg, border:`2px solid ${border}`, borderRadius:'10px', padding:'18px', cursor:'pointer' }}>
+          <p style={{ margin:'0 0 4px', color:'#555', fontSize:'13px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+            {label} <span style={{ display:'inline-flex', alignItems:'center', gap:3, fontSize:11, color }}><Download size={12} /><ChevronDown size={12} /></span>
+          </p>
+          <p style={{ margin:0, fontSize:'22px', fontWeight:'bold', color }}>{value}</p>
+        </div>
+        {open && (
+          <div onClick={(e) => e.stopPropagation()}
+            style={{ position:'absolute', top:'calc(100% + 6px)', left:0, right:0, zIndex:20, background:'#fff', border:'1px solid #ddd', borderRadius:8, boxShadow:'0 4px 14px rgba(0,0,0,0.15)', overflow:'hidden' }}>
+            <div style={{ padding:'8px 12px', fontSize:12, color:'#888', borderBottom:'1px solid #eee' }}>
+              Download {TYPE_LABELS[type].toLowerCase()} ({fines.filter(f => f.fineType === type).length})
+            </div>
+            <button onClick={() => { exportCSV(type); setExportOpen(null); }}
+              style={{ display:'flex', alignItems:'center', gap:8, width:'100%', padding:'10px 12px', border:'none', background:'#fff', cursor:'pointer', fontSize:13, textAlign:'left' }}>
+              <FileSpreadsheet size={15} color="#2e7d32" /> CSV (Excel)
+            </button>
+            <button onClick={() => { exportPDF(type); setExportOpen(null); }}
+              style={{ display:'flex', alignItems:'center', gap:8, width:'100%', padding:'10px 12px', border:'none', borderTop:'1px solid #f0f0f0', background:'#fff', cursor:'pointer', fontSize:13, textAlign:'left' }}>
+              <FileText size={15} color="#c62828" /> PDF
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const FineTypeBadge = ({ fineType }) => {
     const cfg = {
       savings_late: { bg:'#fff3e0', color:'#e65100', border:'#ff9800', icon:<PiggyBank size={11} />, label:'Savings'  },
@@ -160,19 +253,12 @@ const FinesPage = () => {
         {/* Stats cards */}
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(160px, 1fr))', gap:'16px', marginBottom:'24px' }}>
 
-          {/* Savings Fines */}
-          <div style={{ background:'#fff3e0', border:'2px solid #ff9800', borderRadius:'10px', padding:'18px' }}>
-            <p style={{ margin:'0 0 4px', color:'#555', fontSize:'13px' }}>Savings Fines</p>
-            <p style={{ margin:0, fontSize:'22px', fontWeight:'bold', color:'#e65100' }}>{fmt(stats.savingsFineTotal)}</p>
-          </div>
-
-          {/* Chamaa Fines */}
-          <div style={{ background:'#fce4ec', border:'2px solid #e91e63', borderRadius:'10px', padding:'18px' }}>
-            <p style={{ margin:'0 0 4px', color:'#555', fontSize:'13px' }}>Chamaa Fines</p>
-            <p style={{ margin:0, fontSize:'22px', fontWeight:'bold', color:'#880e4f' }}>{fmt(stats.chamaaFineTotal)}</p>
-          </div>
-
-
+          <ExportCard type="savings_late" bg="#fff3e0" border="#ff9800" color="#e65100" label="Savings Fines" value={fmt(stats.savingsFineTotal)} />
+          <ExportCard type="chamaa_late"  bg="#fce4ec" border="#e91e63" color="#880e4f" label="Chamaa Fines"  value={fmt(stats.chamaaFineTotal)} />
+          <ExportCard type="loan_arrears" bg="#fff8e1" border="#ffc107" color="#e65100" label="Arrears Fines"
+            value={fmt(fines.filter(f => f.fineType === 'loan_arrears').reduce((t, f) => t + Number(f.amount || 0), 0))} />
+          <ExportCard type="loan_default" bg="#ffebee" border="#f44336" color="#b71c1c" label="Default Fines"
+            value={fmt(fines.filter(f => f.fineType === 'loan_default').reduce((t, f) => t + Number(f.amount || 0), 0))} />
 
           {/* Unpaid Fines */}
           <div style={{ background:'#ffebee', border:'2px solid #f44336', borderRadius:'10px', padding:'18px' }}>
