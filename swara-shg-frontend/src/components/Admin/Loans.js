@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from '../Navbar/navbar';
 import { Link } from 'react-router-dom';
@@ -41,6 +41,9 @@ const Loans = () => {
   const location = useLocation();
   const { toasts, toast, dismiss } = useToast();
   const { confirm, ConfirmDialog  } = useConfirm();
+
+  const scrollRef = useRef(null);
+  const scrollByX = (dx) => scrollRef.current?.scrollBy({ left: dx, behavior: 'smooth' });
 
   const [loans, setLoans]                   = useState([]);
   const [loading, setLoading]               = useState(true);
@@ -322,7 +325,29 @@ const Loans = () => {
               <span><strong>Showing:</strong> {filteredLoans.length} of {loans.length}</span>
             </div>
 
-            <div className="table-container">
+            <style>{`
+              .loans-scroll { overflow: auto !important; max-height: calc(100vh - 240px); border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; scroll-behavior: smooth; }
+              .loans-scroll table { min-width: 1500px; width: 100%; border-collapse: separate; border-spacing: 0; }
+              .loans-scroll th, .loans-scroll td { white-space: nowrap; vertical-align: middle; }
+              .loans-scroll thead th { position: sticky; top: 0; z-index: 3; background: #f3f4f6; box-shadow: 0 1px 0 #d1d5db; }
+              .loans-scroll th:first-child, .loans-scroll td:first-child { position: sticky; left: 0; z-index: 2; background: #fff; box-shadow: 1px 0 0 #e5e7eb; min-width: 170px; }
+              .loans-scroll th:last-child, .loans-scroll td:last-child { position: sticky; right: 0; z-index: 2; background: #fff; box-shadow: -1px 0 0 #e5e7eb; }
+              .loans-scroll thead th:first-child, .loans-scroll thead th:last-child { z-index: 4; background: #f3f4f6; }
+              .loans-scroll tr.row-danger td { background: #fff5f5; }
+              .loans-scroll tbody tr:hover td { background: #f8fafc; }
+              .loans-scroll tbody tr.row-danger:hover td { background: #ffecec; }
+              .loans-scroll td:last-child > div { flex-wrap: wrap; }
+              .loans-scroll::-webkit-scrollbar { height: 12px; width: 12px; }
+              .loans-scroll::-webkit-scrollbar-thumb { background: #b0b7c3; border-radius: 6px; }
+              .loans-scroll::-webkit-scrollbar-track { background: #eef0f3; }
+            `}</style>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 12, color: '#666' }}>
+              <span>Scroll sideways:</span>
+              <button type="button" className="btn-secondary" onClick={() => scrollByX(-500)} style={{ padding: '3px 12px', fontSize: 14 }} aria-label="Scroll left">◀</button>
+              <button type="button" className="btn-secondary" onClick={() => scrollByX(500)}  style={{ padding: '3px 12px', fontSize: 14 }} aria-label="Scroll right">▶</button>
+            </div>
+
+            <div className="table-container loans-scroll" ref={scrollRef}>
               <table>
                 <thead>
                   <tr>
@@ -338,7 +363,7 @@ const Loans = () => {
                     const danger  = allGuarantorsRejected(loan);
                     const isTopUp = loan.loanType === 'top_up';
                     return (
-                      <tr key={loan.id} style={danger ? { outline: '2px solid #f44336', outlineOffset: '-2px', background: '#fff5f5' } : {}}>
+                      <tr key={loan.id} className={danger ? 'row-danger' : ''} style={danger ? { outline: '2px solid #f44336', outlineOffset: '-2px' } : {}}>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             {danger && (
@@ -398,7 +423,7 @@ const Loans = () => {
                         )}
                         <td>{getStatusBadge(loan)}</td>
                         <td>
-                          <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', minWidth: '120px' }}>
+                          <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', minWidth: '150px', maxWidth: '220px', whiteSpace: 'normal' }}>
                             {isStaff ? (
                               <button className="btn-secondary" onClick={() => { setSelectedLoan(loan); setShowDetailModal(true); }} style={{ fontSize: '11px', padding: '4px 8px', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                 <Eye size={12} /> View
