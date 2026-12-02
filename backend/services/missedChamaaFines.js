@@ -137,4 +137,40 @@ const applyMissed = async (from = BACKFILL_FROM, now = new Date()) => {
   return { results, created: results.reduce((s, r) => s + r.created, 0) };
 };
 
-module.exports = { FINE_AMOUNT, findMissedSlots, previewMissed, applyMissed, processedMonths };
+// Hourly sweep: only closed months later than the latest processed one.
+// Idle until the admin has confirmed the first backfill.
+const sweep = async (now = new Date()) => {
+  const done = await processedMonths();
+  if (!done.length) return { armed: false, created: 0 };
+  const last = done[done.length - 1];
+  const closed = savingsSvc.listClosedMonths(BACKFILL_FROM, now)
+    .filter((c) => c.year * 12 + c.month > last.year * 12 + last.month);
+  let created = 0;
+  for (const c of closed) created += (await applyMonth(c.month, c.year)).created;
+  return { armed: true, created };
+};
+
+// Deposit rejected: fine the listed slots at once if that month was already processed.
+const fineSlotsIfDue = async (memberId, slotIds, month, year, now = new Date()) => {
+  if (!month || !year || !savingsSvc.isWindowClosed(month, year, now)) return 0;
+  const done = (await processedMonths()).some((r) => r.month === month && r.year === year);
+  if (!done) return 0; // the sweep / backfill will pick it up
+  const ids = new Set((slotIds || []).map(Number));
+  const missed = (await findMissedSlots(month, year))
+    .filter((s) => s.member.id === memberId && (ids.size === 0 || ids.has(s.slotId)));
+  for (const s of missed) await createFineFor(s, month, year);
+  return missed.length;
+};
+
+let timer = null;
+const startScheduler = () => {
+  if (timer) return;
+  const run = async () => {
+    try { const r = await sweep(); if (r.created) console.log(`[chamaa-fines] created ${r.created} fine(s)`); }
+    catch (e) { console.error('[chamaa-fines] sweep failed:', e.message); }
+  };
+  setTimeout(run, 45 * 1000);
+  timer = setInterval(run, 60 * 60 * 1000);
+};
+
+module.exports = { FINE_AMOUNT, findMissedSlots, previewMissed, applyMissed, processedMonths, sweep, fineSlotsIfDue, startScheduler };
