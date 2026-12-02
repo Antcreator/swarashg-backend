@@ -8,6 +8,7 @@ const { recordAgmFeeFromDeposit } = require('./agmFeeController');
 const { sendEmail }    = require('../services/emailService');
 const emailTemplates   = require('../services/emailTemplates');
 const savingsFines     = require('../services/missedSavingsFines');
+const chamaaFines      = require('../services/missedChamaaFines');
 
 const CHAMAA_AMOUNT = 2030; // Fixed contribution per slot per month
 const AGM_FEE_ANNUAL = 2000; // Annual AGM fee per member (keep in sync with agmFeeController)
@@ -137,6 +138,16 @@ const createDeposit = async (req, res) => {
         return res.status(400).json({
           message: 'Please select at least one chamaa slot',
         });
+      }
+      {
+        const cm = Number(distribution.chamaaMonth), cy = Number(distribution.chamaaYear);
+        if (!savingsFines.isWindowOpen(cm, cy)) {
+          const open = savingsFines.getOpenMonth();
+          return res.status(400).json({
+            message: `Chamaa for ${cm}/${cy} can no longer be paid (or is not open yet). ` +
+              `Late chamaa is not accepted. Chamaa can currently be paid for ${open.month}/${open.year}.`,
+          });
+        }
       }
       const expectedTotal = chamaaSlotIds.length * CHAMAA_AMOUNT;
       if (chamaaAmount !== expectedTotal) {
@@ -354,8 +365,16 @@ const approveDeposit = async (req, res) => {
       const targetMonth = Number(deposit.chamaaMonth) || (currentDate.getMonth() + 1);
       const targetYear  = Number(deposit.chamaaYear)  || currentYear;
 
-      const { isLate, finalMonth, finalYear, fineAmount } =
-        evaluateLatePayment(targetMonth, targetYear, currentDate);
+      // No late chamaa: judged by SUBMISSION time, not approval time.
+      const chamaaSubmittedAt = deposit.distributionRequestedAt || deposit.createdAt;
+      if (!savingsFines.isWindowOpen(targetMonth, targetYear, chamaaSubmittedAt)) {
+        await transaction.rollback();
+        return res.status(400).json({
+          message: `Chamaa for ${targetMonth}/${targetYear} was submitted outside the payment window ` +
+            '(11th of the previous month – 10th). Late chamaa is not accepted. Please reject this deposit.',
+        });
+      }
+      const isLate = false, finalMonth = targetMonth, finalYear = targetYear, fineAmount = 0;
 
       // chamaaSlotIds getter returns parsed array or []
       const slotIds = deposit.chamaaSlotIds || [];
@@ -615,6 +634,12 @@ const rejectDeposit = async (req, res) => {
     await deposit.save();
 
     // A rejected savings deposit no longer shields the member from the missed-savings fine.
+    try {
+      if (Number(deposit.chamaaPaymentAmount) > 0 && deposit.chamaaMonth) {
+        await chamaaFines.fineSlotsIfDue(deposit.memberId, deposit.chamaaSlotIds || [],
+          Number(deposit.chamaaMonth), Number(deposit.chamaaYear));
+      }
+    } catch (fineErr) { console.error('Missed-chamaa fine on reject failed:', fineErr.message); }
     try {
       if (Number(deposit.savingsAmount) > 0) {
         await savingsFines.fineIfDue(deposit.memberId, Number(deposit.savingsMonth), Number(deposit.savingsYear));

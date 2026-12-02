@@ -1,6 +1,7 @@
 const {
   Member, ChamaaCycle, ChamaaParticipant, ChamaaContribution, Fine, sequelize,
 } = require('../models');
+const { nairobiParts, windowOf } = require('../services/missedSavingsFines');
 
 // ─── GET /chamaa ────────────────────────────────────────────────
 const getAllCycles = async (req, res) => {
@@ -246,40 +247,27 @@ const recordContribution = async (req, res) => {
       return res.status(400).json({ message: 'Contribution already recorded for this slot this month' });
     }
 
-    // ─── late check ───────────────────────────────────────────
-    const payDate    = paymentDate ? new Date(paymentDate) : new Date();
-    const payMonth   = payDate.getMonth() + 1;
-    const payYear    = payDate.getFullYear();
-    const dayOfMonth = payDate.getDate();
-
-    let isLate    = false;
-    let fineAmount = 0;
-
-    if (month === payMonth && year === payYear && dayOfMonth > 10) {
-      isLate = true; fineAmount = 500;
-    } else if (year < payYear || (year === payYear && month < payMonth)) {
-      isLate = true; fineAmount = 500;
+    // ─── No late chamaa: payment date must fall in the window ───
+    // (11th of the previous month → 10th of the contribution month, Nairobi time)
+    const payDate = paymentDate ? new Date(paymentDate) : new Date();
+    const pp   = nairobiParts(payDate);
+    const pYmd = pp.year * 10000 + pp.month * 100 + pp.day;
+    const w    = windowOf(Number(month), Number(year));
+    if (pYmd < w.start || pYmd > w.end) {
+      return res.status(400).json({
+        message: `Chamaa for ${month}/${year} can only be paid from the 11th of the previous month to the 10th of ${month}/${year}. ` +
+          'Late contributions are not accepted — a missed deadline is fined KES 500 per slot automatically.',
+      });
     }
 
     const contribution = await ChamaaContribution.create({
       participantId, month, year, amount,
       paymentDate: payDate,
-      isPaid: true, isLate, fineAmount,
+      isPaid: true, isLate: false, fineAmount: 0,
     });
 
-    if (isLate) {
-      await Fine.create({
-        memberId:    participant.memberId,
-        fineType:    'chamaa_late',
-        amount:      fineAmount,
-        month, year,
-        referenceId: contribution.id,
-        notes:       'Late chamaa contribution',
-      });
-    }
-
     return res.status(201).json({
-      message: isLate ? 'Contribution recorded with late fine' : 'Contribution recorded successfully',
+      message: 'Contribution recorded successfully',
       contribution,
     });
   } catch (error) {

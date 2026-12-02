@@ -137,6 +137,12 @@ export const depositsAPI = {
   getMemberChamaaSlots: (memberId) => api.get(`/deposits/chamaa-slots/${memberId}`),
 };
 
+// Missed chamaa fines API
+export const chamaaFinesAPI = {
+  missedPreview: () => api.get('/chamaa-fines/missed/preview'),
+  missedApply:   () => api.post('/chamaa-fines/missed/apply'),
+};
+
 // Fines API
 export const finesAPI = {
   getAll:   (params)      => api.get('/fines', { params }),

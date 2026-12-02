@@ -449,6 +449,10 @@ const DepositModal = ({
         errs.chamaaPayment = 'Please select at least one chamaa slot above';
       if (!formData.chamaaMonth) errs.chamaaMonth = 'Select a month for chamaa';
       if (!formData.chamaaYear)  errs.chamaaYear  = 'Enter a year for chamaa';
+      if (formData.chamaaMonth && formData.chamaaYear &&
+          evaluatePayment(Number(formData.chamaaMonth), Number(formData.chamaaYear)).isLate) {
+        errs.chamaaMonth = 'Late chamaa is not accepted — choose the open month';
+      }
       const expected = checkedSlotIds.length * CHAMAA_AMOUNT;
       if (Number(formData.chamaaPayment) !== expected)
         errs.chamaaPayment = `Amount must be KES ${expected.toLocaleString()} (${checkedSlotIds.length} slot${checkedSlotIds.length > 1 ? 's' : ''} × KES ${CHAMAA_AMOUNT.toLocaleString()})`;
@@ -782,7 +786,7 @@ const DepositModal = ({
                                   {errors.chamaaYear && <span className="dm-error"><AlertCircle size={12} />{errors.chamaaYear}</span>}
                                 </div>
                               </div>
-                              <PaymentStatusBanner month={formData.chamaaMonth} year={formData.chamaaYear} label="Paying chamaa" />
+                              <PaymentStatusBanner month={formData.chamaaMonth} year={formData.chamaaYear} label="Paying chamaa" noLate />
                             </div>
                           )}
                         </div>

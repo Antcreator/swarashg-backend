@@ -7,6 +7,7 @@ const path      = require('path');
 const sequelize = require('./config/database');
 const models    = require('./models');
 const savingsFines = require('./services/missedSavingsFines');
+const chamaaFines  = require('./services/missedChamaaFines');
 
 const authRoutes            = require('./routes/auth');
 const memberRoutes          = require('./routes/members');
@@ -23,7 +24,8 @@ const agmFeeRoutes          = require('./routes/agmFees');
 const investmentRoutes      = require('./routes/investments');
 const registrationFeeRoutes = require('./routes/registrationFees');
 const adminRoutes           = require('./routes/admins');
-const withdrawalRoutes      = require('./routes/withdrawals');   // ← NEW
+const withdrawalRoutes      = require('./routes/withdrawals');
+const chamaaFinesRoutes     = require('./routes/chamaaFines');   // ← NEW
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -52,7 +54,8 @@ app.use('/api/agm-fees',          agmFeeRoutes);
 app.use('/api/investments',       investmentRoutes);
 app.use('/api/registration-fees', registrationFeeRoutes);
 app.use('/api/admins',            adminRoutes);
-app.use('/api/withdrawals',       withdrawalRoutes);            // ← NEW
+app.use('/api/withdrawals',       withdrawalRoutes);
+app.use('/api/chamaa-fines',      chamaaFinesRoutes);            // ← NEW
 
 // ─── Serve React frontend (production) ──────────────────────────
 const buildPath = path.join(__dirname, '..', 'frontend', 'build');
@@ -98,6 +101,7 @@ async function seedAdmin() {
 
     // Hourly missed-savings fine check (idle until the admin confirms the first backfill)
     savingsFines.startScheduler();
+    chamaaFines.startScheduler();
 
     app.listen(PORT, () => {
       console.log(`
