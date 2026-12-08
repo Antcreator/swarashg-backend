@@ -415,10 +415,9 @@ const MemberDashboard = () => {
     }
   };
 
-  // ── Max loan: 3× yearly savings minus statutory deductions ─────
-  const grossLoanAmount          = yearlySavings > 0 ? yearlySavings * 3 : 0;
+  // ── Max loan: (yearly savings − statutory deductions) × 3 ─────
   const totalStatutoryDeductions = statutory.statutoryFee + statutory.guarantorDeduction + statutory.other;
-  const maxLoanAmount            = Math.max(0, grossLoanAmount - totalStatutoryDeductions);
+  const maxLoanAmount            = Math.max(0, (yearlySavings - totalStatutoryDeductions) * 3); // (Savings − Statutory) × 3
 
   const fc = (amount) => new Intl.NumberFormat('en-KE', {
     style: 'currency', currency: 'KES', minimumFractionDigits: 0,
@@ -553,7 +552,7 @@ const MemberDashboard = () => {
               </span>
               {!valuesHidden && totalStatutoryDeductions > 0 && (
                 <span className="hero-sub">
-                  {fc(grossLoanAmount)} − {fc(totalStatutoryDeductions)} statutory
+                  ({fc(yearlySavings)} − {fc(totalStatutoryDeductions)} statutory) × 3
                 </span>
               )}
             </div>

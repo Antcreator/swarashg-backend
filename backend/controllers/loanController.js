@@ -72,7 +72,7 @@ const calculateMaxLoan = async (totalSavings, memberId) => {
       statutoryFee = record ? Number(record.statutoryFee) : 0;
     } catch (e) {}
   }
-  const maxLoan = Math.round((totalSavings * 3) - statutoryFee);
+  const maxLoan = Math.round((totalSavings - statutoryFee) * 3); // (Savings − Statutory Fee) × 3
   return maxLoan > 0 ? maxLoan : 0;
 };
 

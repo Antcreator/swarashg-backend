@@ -895,7 +895,7 @@ const MemberLoanApplication = () => {
             </div>
             <div className="elig-item">
               <p className="elig-label"><Info size={12} /> Formula</p>
-              <p style={{ margin: 0, fontSize: '13px', color: '#666' }}>(Savings × 3) − Statutory Fee</p>
+              <p style={{ margin: 0, fontSize: '13px', color: '#666' }}>(Savings − Statutory Fee) × 3</p>
             </div>
           </div>
         </div>
