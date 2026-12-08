@@ -8,7 +8,7 @@ import {
   Calendar, Eye, Users, Sprout, PiggyBank, FileText,
   Banknote, CreditCard, AlertTriangle, Bell, ClipboardList,
   ScrollText, FilePen, TrendingUp, KeyRound, UserPlus,
-  Wallet, FileBarChart, RefreshCw, TrendingDown, Clock, History,
+  Wallet, FileBarChart, RefreshCw, TrendingDown, Clock, History, Archive,
 } from 'lucide-react';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -512,6 +512,20 @@ const AdminDashboard = () => {
             </div>
           </Link>
 
+          {/* Year-End Reset & Archive (admin only) */}
+          {!isStaff && (
+            <Link to="/admin/year-end" className="stat-card clickable" style={{ textDecoration: 'none', color: 'inherit' }}>
+              <div className="stat-icon" style={{ background: '#ffebee', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Archive size={28} color="#c62828" />
+              </div>
+              <div className="stat-content">
+                <h3>Year-End</h3>
+                <p className="stat-value" style={{ fontSize: '16px', color: '#c62828' }}>Reset & Archive</p>
+                <span className="stat-link" style={{ color: '#c62828' }}>Close year / view past years →</span>
+              </div>
+            </Link>
+          )}
+
           {/* Admin Accounts */}
           {!isStaff && (
             <Link to="/admin/admins" className="stat-card clickable" style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -618,6 +632,16 @@ const AdminDashboard = () => {
               <h3>Withdrawals</h3>
               <p>Record and track group withdrawals and expenses</p>
             </Link>
+
+            {!isStaff && (
+              <Link to="/admin/year-end" className="action-card">
+                <span className="action-icon" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Archive size={28} />
+                </span>
+                <h3>Year-End</h3>
+                <p>Close the financial year and view archived years</p>
+              </Link>
+            )}
 
             {!isStaff && (
               <Link to="/admin/admins" className="action-card">
