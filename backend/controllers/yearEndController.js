@@ -16,6 +16,14 @@ const close = async (req, res) => {
   }
 };
 
+const zeroChamaa = async (req, res) => {
+  try {
+    if (req.body?.confirm !== 'ZERO CHAMAA') return res.status(400).json({ message: 'Type ZERO CHAMAA to confirm' });
+    const r = await svc.zeroChamaa({ userId: req.user?.id });
+    return res.json({ message: `Chamaa zeroed: ${r.removed.chamaaContributions || 0} contributions and ${r.removed.chamaaFines || 0} fines archived and removed`, ...r });
+  } catch (e) { console.error('Zero chamaa error:', e); return res.status(500).json({ message: 'Failed to zero chamaa. Nothing was changed.' }); }
+};
+
 const list = async (_req, res) => {
   try { return res.json({ archives: await svc.listArchives() }); }
   catch (e) { console.error('List archives error:', e); return res.status(500).json({ message: 'Failed to load archives' }); }
@@ -29,4 +37,4 @@ const getOne = async (req, res) => {
   } catch (e) { console.error('Get archive error:', e); return res.status(500).json({ message: 'Failed to load archive' }); }
 };
 
-module.exports = { preview, close, list, getOne };
+module.exports = { zeroChamaa, preview, close, list, getOne };

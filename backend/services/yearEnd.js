@@ -94,7 +94,7 @@ const previewClose = async (now = new Date()) => {
   const info = closableYear(now);
   const [already] = await sequelize.query('SELECT id FROM year_archives WHERE fy_key=:k', { replacements: { k: info.key } });
   const d = await collect(info.endYear);
-  return { ...info, cutoffEnd: undefined, alreadyClosed: already.length > 0, summary: await buildSummary(d, info) };
+  return { ...info, cutoffEnd: undefined, alreadyClosed: already.length > 0, summary: await buildSummary(d, info), chamaaLeft: await chamaaPreview(now) };
 };
 
 const closeYear = async ({ userId = null, now = new Date() } = {}) => {
@@ -136,6 +136,48 @@ const closeYear = async ({ userId = null, now = new Date() } = {}) => {
   });
 };
 
+
+// Chamaa-only zeroing: works whether or not the year was already closed (archives what it removes).
+const chamaaLeftover = async (Y, t) => ({
+  contributions: ChamaaContribution ? plain(await ChamaaContribution.findAll({ where: chamaaWhere(Y), transaction: t })) : [],
+  fines: plain(await Fine.findAll({ where: { fineType: 'chamaa_late', [Op.and]: [fineWhere(Y)] }, transaction: t })),
+});
+
+const chamaaPreview = async (now = new Date()) => {
+  const info = closableYear(now);
+  const l = await chamaaLeftover(info.endYear);
+  return {
+    contributions: l.contributions.length,
+    contributionsTotal: Math.round(l.contributions.reduce((a, c) => a + Number(c.amount || 0), 0)),
+    fines: l.fines.length,
+    finesTotal: Math.round(l.fines.reduce((a, f) => a + Number(f.amount || 0), 0)),
+  };
+};
+
+const zeroChamaa = async ({ userId = null, now = new Date() } = {}) => {
+  await ensureTable();
+  const info = closableYear(now);
+  return sequelize.transaction(async (t) => {
+    const l = await chamaaLeftover(info.endYear, t);
+    if (!l.contributions.length && !l.fines.length) return { label: info.label, removed: { chamaaContributions: 0, chamaaFines: 0 } };
+    const key = `${info.key}-chamaa-${Date.now()}`;
+    const summary = { label: `${info.label} (chamaa)`, endYear: info.endYear,
+      counts: { chamaaContributions: l.contributions.length, chamaaFines: l.fines.length },
+      chamaaTotal: Math.round(l.contributions.reduce((a, c) => a + Number(c.amount || 0), 0)),
+      finesTotal: Math.round(l.fines.reduce((a, f) => a + Number(f.amount || 0), 0)),
+      savingsBalance: 0, unpaidFines: { count: 0, total: 0 }, openLoans: { count: 0, balance: 0 }, pendingLoans: 0, seedCapitalKept: 0 };
+    await sequelize.query(
+      `INSERT INTO year_archives (fy_key, label, end_year, closed_by, summary, data)
+       VALUES (:k, :label, :y, :by, :summary::jsonb, :data::jsonb)`,
+      { replacements: { k: key, label: summary.label, y: info.endYear, by: userId,
+          summary: JSON.stringify(summary), data: JSON.stringify({ chamaaContributions: l.contributions, fines: l.fines }) }, transaction: t });
+    const removed = {};
+    if (ChamaaContribution) removed.chamaaContributions = await ChamaaContribution.destroy({ where: chamaaWhere(info.endYear), transaction: t });
+    removed.chamaaFines = await Fine.destroy({ where: { fineType: 'chamaa_late', [Op.and]: [fineWhere(info.endYear)] }, transaction: t });
+    return { label: info.label, removed };
+  });
+};
+
 const listArchives = async () => {
   await ensureTable();
   const [rows] = await sequelize.query('SELECT id, fy_key, label, end_year, closed_at, closed_by, summary FROM year_archives ORDER BY end_year DESC');
@@ -154,4 +196,4 @@ const getArchive = async (id) => {
   return { ...a, memberNames: names };
 };
 
-module.exports = { closableYear, previewClose, closeYear, listArchives, getArchive };
+module.exports = { zeroChamaa, closableYear, previewClose, closeYear, listArchives, getArchive };

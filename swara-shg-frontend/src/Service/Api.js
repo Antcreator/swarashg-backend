@@ -150,6 +150,7 @@ export const chamaaFinesAPI = {
 export const yearEndAPI = {
   preview:    ()   => api.get('/year-end/preview'),
   close:      ()   => api.post('/year-end/close', { confirm: 'CLOSE YEAR' }),
+  zeroChamaa: ()   => api.post('/year-end/zero-chamaa', { confirm: 'ZERO CHAMAA' }),
   archives:   ()   => api.get('/year-end/archives'),
   getArchive: (id) => api.get(`/year-end/archives/${id}`),
 };

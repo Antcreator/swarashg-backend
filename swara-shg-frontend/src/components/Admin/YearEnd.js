@@ -44,6 +44,14 @@ const YearEnd = () => {
     finally { setBusy(false); }
   };
 
+  const zeroChamaa = async () => {
+    if (!window.confirm('Archive and zero all chamaa contributions and chamaa fines up to 30 November?')) return;
+    setBusy(true);
+    try { const r = await yearEndAPI.zeroChamaa(); alert(r.data.message); await load(); }
+    catch (e) { alert(e.response?.data?.message || 'Failed to zero chamaa'); }
+    finally { setBusy(false); }
+  };
+
   const open = async (id) => {
     try { setView((await yearEndAPI.getArchive(id)).data); setTab('savings'); }
     catch (e) { alert(e.response?.data?.message || 'Failed to open archive'); }
@@ -62,6 +70,15 @@ const YearEnd = () => {
 
         {loading ? <div className="loading">Loading…</div> : error ? <div style={{ color: '#c62828' }}>{error}</div> : (
           <>
+            {preview.chamaaLeft && (preview.chamaaLeft.contributions > 0 || preview.chamaaLeft.fines > 0) && (
+              <div style={{ ...card, borderColor: '#ffb300', marginBottom: 20 }}>
+                <h3 style={{ margin: '0 0 8px' }}>Chamaa still to be zeroed</h3>
+                <p style={{ margin: '0 0 10px', fontSize: 13 }}>
+                  {preview.chamaaLeft.contributions} contribution(s) · {fc(preview.chamaaLeft.contributionsTotal)} and {preview.chamaaLeft.fines} chamaa fine(s) · {fc(preview.chamaaLeft.finesTotal)} are still live. They are archived first, then removed.
+                </p>
+                <button className="btn-primary" disabled={busy} onClick={zeroChamaa} style={{ background: '#c62828' }}>Zero chamaa and chamaa fines</button>
+              </div>
+            )}
             <div style={{ ...card, borderColor: preview.alreadyClosed ? '#66bb6a' : '#ffb300', marginBottom: 20 }}>
               <h3 style={{ margin: '0 0 8px' }}>{preview.label}</h3>
               {preview.alreadyClosed ? (
