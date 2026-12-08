@@ -9,6 +9,7 @@ const DepositCard = ({ memberId }) => {
     pendingAmount:    0,
     pendingApproval:  0,
     pendingDeposit:   null,
+    pendingDeposits:  [],
     rejectedDeposits: [],
     deposits:         []
   });
@@ -50,6 +51,7 @@ const DepositCard = ({ memberId }) => {
         pendingAmount:    pendingDeposits.reduce((sum, d) => sum + Number(d.totalAmount || 0), 0),
         pendingApproval:  pendingDeposits.length,
         pendingDeposit:   pendingDeposits[0] || null,
+        pendingDeposits,
         rejectedDeposits: res.data.rejectedDeposits || [],
         deposits,
       });
@@ -148,6 +150,7 @@ const DepositCard = ({ memberId }) => {
           onClose={() => setIsModalOpen(false)}
           onSuccess={handleSuccess}
           pendingDeposit={summary.pendingDeposit}
+          pendingDeposits={summary.pendingDeposits}
           rejectedDeposits={summary.rejectedDeposits}
           onDismiss={handleDismiss}
         />

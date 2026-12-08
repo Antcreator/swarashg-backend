@@ -250,9 +250,12 @@ const CategoryIcon = ({ name, size = 15 }) => {
 // ─── Main Modal ───────────────────────────────────────────────
 const DepositModal = ({
   memberId, onClose, onSuccess,
-  pendingDeposit = null, rejectedDeposits = [], onDismiss,
+  pendingDeposit = null, pendingDeposits = null, rejectedDeposits = [], onDismiss,
 }) => {
-  const isViewMode    = pendingDeposit !== null;
+  // A member may submit several deposits while earlier ones still wait for the admin.
+  const pendingList   = pendingDeposits || (pendingDeposit ? [pendingDeposit] : []);
+  const [showForm, setShowForm] = useState(false);
+  const isViewMode    = pendingList.length > 0 && !showForm;
   const hasRejections = rejectedDeposits.length > 0;
 
   const { toasts, toast, dismiss } = useToast();
@@ -540,7 +543,7 @@ const DepositModal = ({
           <div className="dm-header">
             <h2 className="dm-header__title">
               <CreditCard size={18} />
-              {isViewMode ? 'Deposit Status' : 'Make a Deposit'}
+              {isViewMode ? 'Deposit Status' : (pendingList.length > 0 ? 'Make Another Deposit' : 'Make a Deposit')}
             </h2>
             <button className="dm-header__close" onClick={onClose} aria-label="Close">
               <X size={18} />
@@ -591,36 +594,46 @@ const DepositModal = ({
               </div>
             )}
 
-            {/* View Mode */}
+            {/* View Mode: every deposit still waiting for the admin, plus a button to add another */}
             {isViewMode && (
               <div className="dm-section">
                 <div className="dm-pending-banner">
                   <strong className="dm-pending-banner__title"><Clock size={15} /> Awaiting Admin Approval</strong>
                   <p className="dm-pending-banner__body">
-                    Your deposit of <strong>{fmt(pendingDeposit.totalAmount)}</strong>{' '}
-                    (Code: {pendingDeposit.mpesaCode}) is pending admin approval.
+                    You have <strong>{pendingList.length}</strong> deposit{pendingList.length > 1 ? 's' : ''} waiting for approval,
+                    totalling <strong>{fmt(pendingList.reduce((s, d) => s + Number(d.totalAmount || 0), 0))}</strong>.
+                    You can still make more deposits - the admin will review them all.
                   </p>
                 </div>
-                <h4 className="dm-sub-heading">Distribution Breakdown</h4>
-                {summaryRows.filter(r => Number(pendingDeposit[r.key]) > 0).map(r => (
-                  <div key={r.label} className="dm-summary-line">
-                    <span className="dm-summary-line__label"><CategoryIcon name={r.icon} />{r.label}</span>
-                    <strong>{fmt(pendingDeposit[r.key])}</strong>
+                {pendingList.map((pd, idx) => (
+                  <div key={pd.id || pd.mpesaCode || idx} style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: '10px 12px', marginBottom: 10 }}>
+                    <h4 className="dm-sub-heading" style={{ marginTop: 0 }}>
+                      Deposit {idx + 1} · Code {pd.mpesaCode}
+                    </h4>
+                    {summaryRows.filter(r => Number(pd[r.key]) > 0).map(r => (
+                      <div key={r.label} className="dm-summary-line">
+                        <span className="dm-summary-line__label"><CategoryIcon name={r.icon} />{r.label}</span>
+                        <strong>{fmt(pd[r.key])}</strong>
+                      </div>
+                    ))}
+                    {pd.chamaaMonth && (
+                      <div style={{ marginTop:'6px', fontSize:'12px', color:'#7b1fa2', padding:'6px 10px', background:'#f3e5f5', borderRadius:'6px' }}>
+                        Chamaa for: <strong>{getMonthName(pd.chamaaMonth)} {pd.chamaaYear}</strong>
+                        {pd.chamaaSlotIds?.length > 0 && (
+                          <span style={{ marginLeft:'8px', color:'#9c27b0' }}>
+                            · {pd.chamaaSlotIds.length} slot{pd.chamaaSlotIds.length > 1 ? 's' : ''}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    <div className="dm-summary-total">
+                      <span>Total</span><span>{fmt(pd.totalAmount)}</span>
+                    </div>
                   </div>
                 ))}
-                {pendingDeposit.chamaaMonth && (
-                  <div style={{ marginTop:'6px', fontSize:'12px', color:'#7b1fa2', padding:'6px 10px', background:'#f3e5f5', borderRadius:'6px' }}>
-                    Chamaa for: <strong>{getMonthName(pendingDeposit.chamaaMonth)} {pendingDeposit.chamaaYear}</strong>
-                    {pendingDeposit.chamaaSlotIds?.length > 0 && (
-                      <span style={{ marginLeft:'8px', color:'#9c27b0' }}>
-                        · {pendingDeposit.chamaaSlotIds.length} slot{pendingDeposit.chamaaSlotIds.length > 1 ? 's' : ''}
-                      </span>
-                    )}
-                  </div>
-                )}
-                <div className="dm-summary-total">
-                  <span>Total</span><span>{fmt(pendingDeposit.totalAmount)}</span>
-                </div>
+                <button className="dm-btn dm-btn--primary dm-btn--full" style={{ marginBottom: 8 }} onClick={() => setShowForm(true)}>
+                  Make another deposit
+                </button>
                 <button className="dm-btn dm-btn--secondary dm-btn--full" onClick={onClose}>Close</button>
               </div>
             )}
