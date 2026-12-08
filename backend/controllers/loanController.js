@@ -5,6 +5,7 @@ const {
 const { sendEmail }  = require('../services/emailService');
 const emailTemplates = require('../services/emailTemplates');
 const { countAcceptedActiveGuarantees } = require('./guarantorController');
+const savingsRepay = require('../services/savingsLoanRepayment');
 
 // ─── Check mutual guarantor conflict ────────────────────────────
 // Returns true if proposedGuarantorId is currently guaranteeing a loan
@@ -237,7 +238,12 @@ const updateLoanStatus = async (loan) => {
   }
 
   loan.status = 'default'; loan.isOverdue = true;
-  if (loan.previousStatus !== 'default') await clearMemberSavingsForDefault(loan.memberId, loan.id);
+  // Automatic deduction: the member's available savings (after guarantor liability) pay the loan.
+  // Order: seed capital, then AGM fee, then the loan. Re-checked each time so released savings are applied.
+  try {
+    await savingsRepay.autoDeductForDefault(loan); // takes only what is available now (held guarantor savings are applied once released)
+  } catch (dedErr) { console.error(`[Loan ${loan.id}] default savings deduction failed:`, dedErr.message); }
+  if (loan.status === 'paid') { await loan.save(); return loan; }
   loan.previousStatus = loan.status;
   await loan.save();
   return loan;
@@ -967,6 +973,57 @@ const getArrearsStats = async (req, res) => {
   }
 };
 
+// ─── GET /loans/savings-availability/:memberId ──────────────────
+const getSavingsAvailability = async (req, res) => {
+  try {
+    const memberId = Number(req.params.memberId);
+    const user = await User.findByPk(req.user.id, { include: [{ model: Member, as: 'member' }] });
+    const isOwn = user && user.member && user.member.id === memberId;
+    if (!isOwn && !['admin', 'staff'].includes(req.user.role)) return res.status(403).json({ message: 'Access denied' });
+    return res.json(await savingsRepay.getSavingsAvailability(memberId));
+  } catch (e) { console.error('Savings availability error:', e); return res.status(500).json({ message: 'Failed to calculate available savings' }); }
+};
+
+// ─── POST /loans/:loanId/pay-from-savings  { amount } ───────────
+const payLoanFromSavings = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.user.id, { include: [{ model: Member, as: 'member' }] });
+    const loan = await Loan.findByPk(req.params.loanId);
+    if (!loan) return res.status(404).json({ message: 'Loan not found' });
+    if (!user || !user.member || user.member.id !== loan.memberId) return res.status(403).json({ message: 'You can only pay your own loan from your savings' });
+    if (loan.approvalStatus !== 'approved' || !['active', 'arrears', 'default'].includes(loan.status)) return res.status(400).json({ message: 'This loan cannot be paid right now' });
+
+    await updateLoanStatus(loan);
+    if (loan.status === 'paid') return res.status(400).json({ message: 'This loan is already fully paid' });
+    const outstanding = await savingsRepay.outstandingOf(loan);
+    const { available } = await savingsRepay.getSavingsAvailability(loan.memberId);
+    const amount = Math.round(Number(req.body.amount));
+    if (!(amount > 0)) return res.status(400).json({ message: 'Enter an amount greater than 0' });
+    if (amount > outstanding) return res.status(400).json({ message: `Amount exceeds your outstanding balance of KES ${outstanding.toLocaleString()}` });
+    if (amount > available) return res.status(400).json({ message: `You can only use KES ${available.toLocaleString()} of your savings (the rest is kept for unpaid seed capital, AGM fee and loans you guarantee).` });
+
+    await savingsRepay.applySavingsToLoan(loan, amount, { reason: 'Loan repayment from savings (member request)' });
+    await updateLoanStatus(loan);
+    return res.status(201).json({
+      message: loan.status === 'paid' ? 'Loan fully paid from your savings' : 'Payment made from your savings',
+      status: loan.status, remainingBalance: await savingsRepay.outstandingOf(loan),
+    });
+  } catch (e) { console.error('Pay from savings error:', e); return res.status(500).json({ message: 'Failed to pay loan from savings' }); }
+};
+
+// ─── POST /loans/default-deductions/run  (admin) ────────────────
+const runDefaultDeductions = async (_req, res) => {
+  try {
+    const loans = await Loan.findAll({ where: { status: 'default', approvalStatus: 'approved' } });
+    const results = [];
+    for (const loan of loans) {
+      const taken = await savingsRepay.autoDeductForDefault(loan);
+      results.push({ loanId: loan.id, memberId: loan.memberId, deducted: taken });
+    }
+    return res.json({ message: `Processed ${loans.length} defaulted loan(s)`, total: results.reduce((s, r) => s + r.deducted, 0), results });
+  } catch (e) { console.error('Run default deductions error:', e); return res.status(500).json({ message: 'Failed to run default deductions' }); }
+};
+
 module.exports = {
   getAllLoans, getLoanById, getGuaranteedLoans, applyForLoan, approveLoan, rejectLoan,
   updateLoan, deleteLoan, recordLoanPayment, getLoanStatistics, updateAllLoanStatuses,
@@ -975,6 +1032,7 @@ module.exports = {
   processDefaultLoan, recordGuarantorPayment, notifyMemberArrears, notifyMemberDefault,
   notifyGuarantorLiability, checkLoanEligibility, requestTopUp, getMaxLoan,
   getArrearsStats,
+  getSavingsAvailability, payLoanFromSavings, runDefaultDeductions,
   hasMutualGuaranteeConflict,
   getMutualGuarantorConflicts,
   MAX_ACTIVE_GUARANTEES, LOAN_TIERS, OFFICE_GUARANTOR_ID, OFFICE_GUARANTOR_NAME,

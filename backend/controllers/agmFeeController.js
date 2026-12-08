@@ -2,7 +2,7 @@ const { AgmFee, Member, User, Statutory, Savings, sequelize } = require('../mode
 
 // Annual AGM fee per member. A member settles it either by paying (deposit)
 // or by having it deducted from savings (bulk action in December).
-const AGM_FEE_ANNUAL = 2000;
+const AGM_FEE_ANNUAL = 1500;
 
 // ─── GET /agm-fees/stats ────────────────────────────────────────
 const getAgmFeeStats = async (req, res) => {

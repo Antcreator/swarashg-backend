@@ -4,6 +4,7 @@ import { membersAPI, loansAPI, depositsAPI, statutoryAPI, savingsAPI, finesAPI, 
 import Navbar from '../Navbar/navbar';
 import MyLoans from '../Member/MyLoans';
 import DepositCard from './DepositCard';
+import SavingsRepayCard from './SavingsRepayCard';
 import './memberDashboard.css';
 import {
   Coins, ClipboardList, AlertTriangle, Sprout, Package, Landmark,
@@ -35,7 +36,7 @@ const calcArrearsMonths = (dueDateValue) => {
   while (n < 12 && today > anniversary(n)) n++;
   return n;
 };
-const AGM_ANNUAL_FEE_DEFAULT = 2000;
+const AGM_ANNUAL_FEE_DEFAULT = 1500;
 const ONE_SHARE_DIVISOR = 3;
 
 // ── Eye toggle button ─────────────────────────────────────────────
@@ -723,6 +724,8 @@ const MemberDashboard = () => {
               </div>
             ) : <p className="no-data">No savings recorded for {CURRENT_YEAR}</p>}
           </section>
+
+          <SavingsRepayCard memberId={id} onPaid={() => { fetchDashboardData(); fetchActiveLoan(); }} />
 
           <section className="section">
             <h2>My Active Loans</h2>

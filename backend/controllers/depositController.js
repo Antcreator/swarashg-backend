@@ -11,7 +11,7 @@ const savingsFines     = require('../services/missedSavingsFines');
 const chamaaFines      = require('../services/missedChamaaFines');
 
 const CHAMAA_AMOUNT = 2030; // Fixed contribution per slot per month
-const AGM_FEE_ANNUAL = 2000; // Annual AGM fee per member (keep in sync with agmFeeController)
+const AGM_FEE_ANNUAL = 1500; // Annual AGM fee per member (keep in sync with agmFeeController)
 
 // ─── Helper: get member email ────────────────────────────────────
 const getMemberEmail = async (memberId) => {
