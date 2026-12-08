@@ -71,6 +71,7 @@ const YearEnd = () => {
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 10, marginBottom: 12 }}>
                     <div style={card}><small>Savings balance to reset</small><div style={{ fontWeight: 800, fontSize: 18 }}>{fc(S.savingsBalance)}</div></div>
                     <div style={card}><small>Fines to reset</small><div style={{ fontWeight: 800, fontSize: 18 }}>{S.counts.fines} · {fc(S.finesTotal)}</div></div>
+                    <div style={card}><small>Chamaa contributions to reset</small><div style={{ fontWeight: 800, fontSize: 18 }}>{S.counts.chamaaContributions || 0} · {fc(S.chamaaTotal || 0)}</div></div>
                     <div style={card}><small>Loans to reset</small><div style={{ fontWeight: 800, fontSize: 18 }}>{S.counts.loans}</div></div>
                     <div style={card}><small>AGM / statutory / investments</small><div style={{ fontWeight: 800, fontSize: 18 }}>{S.counts.agmFees} / {S.counts.statutory} / {S.counts.investments}</div></div>
                     <div style={{ ...card, background: '#f1f8e9', borderColor: '#66bb6a' }}><small>Seed capital (kept)</small><div style={{ fontWeight: 800, fontSize: 18, color: '#2e7d32' }}>{fc(S.seedCapitalKept)}</div></div>

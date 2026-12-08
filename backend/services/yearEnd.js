@@ -7,6 +7,9 @@ const {
   sequelize, Member, Savings, Fine, Loan, LoanPayment, LoanGuarantor, Deposit,
   AgmFee, Statutory, Investment, SeedCapital,
 } = models;
+const ChamaaContribution = models.ChamaaContribution || null;
+const ChamaaParticipant  = models.ChamaaParticipant || null;
+const ChamaaCycle        = models.ChamaaCycle || null;
 const GuarantorPayment = models.GuarantorPayment || null;
 
 const nairobiParts = (d = new Date()) => {
@@ -23,14 +26,13 @@ const closableYear = (now = new Date()) => {
     cutoffEnd: new Date(Date.UTC(endYear, 10, 30, 20, 59, 59)) };
 };
 
-let tableReady = false;
-const ensureTable = async () => {
-  if (tableReady) return;
+let tablePromise = null; // one shared promise: parallel requests must not run CREATE TABLE at the same time
+const ensureTable = () => (tablePromise = tablePromise || ensureTableInner().catch((e) => { tablePromise = null; throw e; }));
+const ensureTableInner = async () => {
   await sequelize.query(`CREATE TABLE IF NOT EXISTS year_archives (
     id SERIAL PRIMARY KEY, fy_key TEXT UNIQUE NOT NULL, label TEXT NOT NULL, end_year INTEGER NOT NULL,
     closed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), closed_by INTEGER,
     summary JSONB NOT NULL, data JSONB NOT NULL)`);
-  tableReady = true;
 };
 
 // Row selectors (rows that belong to the closing year or earlier)
@@ -44,6 +46,8 @@ const fineWhere = (Y) => ({ [Op.or]: [
   { year: Y, month: { [Op.lte]: 11 } },
   { year: null }, { month: null },
 ] });
+// chamaa contributions up to the closing year's November (the December window onward belongs to the new year)
+const chamaaWhere = (Y) => ({ [Op.or]: [ { year: { [Op.lt]: Y } }, { year: Y, month: { [Op.lte]: 11 } } ] });
 const yearWhere = (Y) => ({ year: { [Op.lte]: Y } });
 
 const plain = (rows) => rows.map((r) => (r.toJSON ? r.toJSON() : r));
@@ -60,7 +64,10 @@ const collect = async (Y, t) => {
   const agmFees    = plain(await AgmFee.findAll({ where: yearWhere(Y), transaction: t }));
   const statutory  = plain(await Statutory.findAll({ where: yearWhere(Y), transaction: t }));
   const investments = plain(await Investment.findAll({ where: yearWhere(Y), transaction: t }));
-  return { savings, fines, loans, loanPayments, loanGuarantors, guarantorPayments, agmFees, statutory, investments };
+  const chamaaContributions = ChamaaContribution ? plain(await ChamaaContribution.findAll({ where: chamaaWhere(Y), transaction: t })) : [];
+  const chamaaParticipants  = ChamaaParticipant ? plain(await ChamaaParticipant.findAll({ transaction: t })) : [];
+  const chamaaCycles        = ChamaaCycle ? plain(await ChamaaCycle.findAll({ transaction: t })) : [];
+  return { savings, fines, chamaaContributions, chamaaParticipants, chamaaCycles, loans, loanPayments, loanGuarantors, guarantorPayments, agmFees, statutory, investments };
 };
 
 const buildSummary = async (d, info, t) => {
@@ -73,6 +80,7 @@ const buildSummary = async (d, info, t) => {
     label: info.label, endYear: info.endYear,
     counts: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.length])),
     savingsBalance: savingsTotal,
+    chamaaTotal: Math.round(d.chamaaContributions.reduce((a, c) => a + Number(c.amount || 0), 0)),
     finesTotal: Math.round(d.fines.reduce((a, f) => a + Number(f.amount || 0), 0)),
     unpaidFines: { count: unpaidFines.length, total: Math.round(unpaidFines.reduce((a, f) => a + Number(f.amount || 0), 0)) },
     openLoans: { count: openLoans.length, balance: Math.round(openLoans.reduce((a, l) => a + Number(l.remainingBalance || 0), 0)) },
@@ -118,10 +126,12 @@ const closeYear = async ({ userId = null, now = new Date() } = {}) => {
     }
     del.savings = await Savings.destroy({ where: savingsWhere(Y), transaction: t });
     del.fines = await Fine.destroy({ where: fineWhere(Y), transaction: t });
+    if (ChamaaContribution) del.chamaaContributions = await ChamaaContribution.destroy({ where: chamaaWhere(Y), transaction: t });
     del.agmFees = await AgmFee.destroy({ where: yearWhere(Y), transaction: t });
     del.statutory = await Statutory.destroy({ where: yearWhere(Y), transaction: t });
     del.investments = await Investment.destroy({ where: yearWhere(Y), transaction: t });
-    // SeedCapital, Members, deposits history, chamaa cycles and registration fees are untouched.
+    // SeedCapital, Members, deposits history, chamaa cycles/slots and registration fees are untouched
+    // (contributions are zeroed; the chamaa fines go with the fines above).
     return { label: info.label, archived: summary.counts, removed: del, summary };
   });
 };
