@@ -11,6 +11,9 @@ import {
   CheckCircle, ArrowLeft, Banknote, Download, FileText, FileSpreadsheet, ChevronDown,
 } from 'lucide-react';
 
+// Backfill panels are switched off after the year-end reset. Set to true to bring them back.
+const SHOW_MISSED_FINE_PANELS = false;
+
 const POLL_INTERVAL_MS = 15_000;
 
 const FinesPage = () => {
@@ -249,8 +252,9 @@ const FinesPage = () => {
 
         <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
 
-        {!isStaff && <MissedSavingsFines onApplied={() => refreshAll(true)} />}
-        {!isStaff && <MissedChamaaFines onApplied={() => refreshAll(true)} />}
+        {/* Backfill panels switched off after the year-end reset. Set to true to bring them back. */}
+        {SHOW_MISSED_FINE_PANELS && !isStaff && <MissedSavingsFines onApplied={() => refreshAll(true)} />}
+        {SHOW_MISSED_FINE_PANELS && !isStaff && <MissedChamaaFines onApplied={() => refreshAll(true)} />}
 
         {/* Stats cards */}
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(160px, 1fr))', gap:'16px', marginBottom:'24px' }}>

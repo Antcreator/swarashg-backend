@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { membersAPI, savingsAPI, loansAPI, depositsAPI, agmFeeAPI, statutoryAPI, seedCapitalAPI, chamaaAPI } from '../../Service/Api';
+import { membersAPI, savingsAPI, loansAPI, depositsAPI, agmFeeAPI, statutoryAPI, seedCapitalAPI, chamaaAPI, finesAPI } from '../../Service/Api';
 import Navbar from '../Navbar/navbar';
 import './MemberTransactions.css';
-import { Download, Printer, PiggyBank, FileText, X, Handshake, Search } from 'lucide-react';
+import { Download, Printer, PiggyBank, FileText, X, Handshake, Search, AlertTriangle } from 'lucide-react';
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const FINE_LABELS = { savings_late: 'Savings Fine', chamaa_late: 'Chamaa Fine', loan_arrears: 'Loan Arrears', loan_default: 'Loan Default' };
 
 const TRANSACTION_FEE = 108;
 
@@ -15,6 +18,7 @@ const MemberTransactions = () => {
   const [chamaaUnpaid, setChamaaUnpaid]     = useState(null); // null = not in chamaa, 0 = paid, N = unpaid months × contribution
   const [memberStats, setMemberStats]       = useState(null);
   const [guaranteedLoans, setGuaranteedLoans] = useState([]);
+  const [fines, setFines]                   = useState([]);
   const [loading, setLoading]               = useState(false);
   const [filter, setFilter]                 = useState('all');
   const [memberSearch, setMemberSearch]     = useState('');
@@ -39,10 +43,11 @@ const MemberTransactions = () => {
       setMemberStats(null);
       setChamaaUnpaid(null);
       setGuaranteedLoans([]);
+      setFines([]);
 
       const year = new Date().getFullYear();
 
-      const [memberRes, savingsRes, loansRes, depositRes, agmRes, statRes, seedRes, guaranteedRes, chamaaRes] = await Promise.allSettled([
+      const [memberRes, savingsRes, loansRes, depositRes, agmRes, statRes, seedRes, guaranteedRes, chamaaRes, finesRes] = await Promise.allSettled([
         membersAPI.getAll(),
         savingsAPI.getAll({ memberId }),
         loansAPI.getAll({ memberId }),
@@ -52,7 +57,19 @@ const MemberTransactions = () => {
         seedCapitalAPI.getByMember(memberId),
         loansAPI.getGuaranteedLoans(memberId),
         (() => { const n = new Date(); return chamaaAPI.getPaymentsReport(n.getMonth() + 1, n.getFullYear()); })(),
+        finesAPI.getAll({ memberId }),
       ]);
+
+      // All fines for this member (every year), newest first
+      const memberFines = (finesRes.status === 'fulfilled' ? finesRes.value.data.fines || [] : [])
+        .map(f => ({
+          ...f, type: 'fine',
+          date: f.createdAt || (f.year && f.month ? new Date(f.year, f.month - 1, 1) : null),
+          description: `${FINE_LABELS[f.fineType] || String(f.fineType || 'Fine').replace(/_/g, ' ')}${f.month ? ` - ${MONTHS[f.month - 1]} ${f.year}` : ''} (${f.isPaid ? 'Paid' : 'Unpaid'})${f.notes ? ` - ${f.notes}` : ''}`,
+          amount: Number(f.amount || 0), isCredit: false,
+        }))
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+      setFines(memberFines);
 
       const member = memberRes.status === 'fulfilled'
         ? memberRes.value.data.members.find(m => m.id === parseInt(memberId))
@@ -178,7 +195,7 @@ const MemberTransactions = () => {
   };
 
   const getFilteredTransactions = () =>
-    filter === 'all' ? transactions : transactions.filter(t => t.type === filter);
+    filter === 'fines' ? fines : filter === 'all' ? transactions : transactions.filter(t => t.type === filter);
 
   const formatCurrency = (amount) =>
     new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES', minimumFractionDigits: 0 }).format(amount || 0);
@@ -219,7 +236,7 @@ const MemberTransactions = () => {
     if (!selectedMember) return;
     const win    = window.open('', '_blank');
     const fmtNum = (v) => new Intl.NumberFormat('en-KE', { minimumFractionDigits: 0 }).format(v || 0);
-    const typeColor = { savings: '#1976d2', loan: '#c62828', payment: '#2e7d32' };
+    const typeColor = { savings: '#1976d2', loan: '#c62828', payment: '#2e7d32', fine: '#e65100' };
     const filtered  = getFilteredTransactions();
 
     const tbodyRows = filtered.map((t, i) => `
@@ -553,6 +570,7 @@ const MemberTransactions = () => {
                 <button className={filter === 'savings'      ? 'active' : ''} onClick={() => setFilter('savings')}>Savings ({transactions.filter(t => t.type === 'savings').length})</button>
                 <button className={filter === 'loan'         ? 'active' : ''} onClick={() => setFilter('loan')}>Loans ({transactions.filter(t => t.type === 'loan').length})</button>
                 <button className={filter === 'payment'      ? 'active' : ''} onClick={() => setFilter('payment')}>Payments ({transactions.filter(t => t.type === 'payment').length})</button>
+                <button className={filter === 'fines'        ? 'active' : ''} onClick={() => setFilter('fines')}>Fines ({fines.length})</button>
                 <button className={filter === 'guarantorship'? 'active' : ''} onClick={() => setFilter('guarantorship')}>Guarantorship ({guaranteedLoans.length})</button>
               </div>
               <div style={{ display: 'flex', gap: '8px' }}>
@@ -567,6 +585,53 @@ const MemberTransactions = () => {
 
             {loading ? (
               <div className="loading">Loading transactions...</div>
+            ) : filter === 'fines' ? (
+
+              /* ── Fines tab: every fine for this member ── */
+              fines.length === 0 ? (
+                <div className="no-transactions"><p>No fines for this member</p></div>
+              ) : (
+                <div className="table-container">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><AlertTriangle size={13} /> Date</th>
+                        <th>Type</th><th>For</th><th>Amount</th><th>Status</th><th>Notes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {fines.map((f, index) => (
+                        <tr key={`fine-${f.id}-${index}`}>
+                          <td>{formatDate(f.date)}</td>
+                          <td>
+                            <span style={{ background: '#fff3e0', color: '#e65100', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '11px', display: 'inline-block' }}>
+                              {FINE_LABELS[f.fineType] || String(f.fineType || 'Fine').replace(/_/g, ' ')}
+                            </span>
+                          </td>
+                          <td>{f.month ? `${MONTHS[f.month - 1]} ${f.year}` : (f.year || '—')}</td>
+                          <td style={{ fontWeight: 700, color: '#c62828' }}>{formatCurrency(f.amount)}</td>
+                          <td>
+                            <span style={{ background: f.isPaid ? '#e8f5e9' : '#ffebee', color: f.isPaid ? '#2e7d32' : '#c62828', padding: '3px 10px', borderRadius: '10px', fontWeight: 700, fontSize: '11px', display: 'inline-block' }}>
+                              {f.isPaid ? 'Paid' : 'Unpaid'}
+                            </span>
+                          </td>
+                          <td style={{ fontSize: '12px', color: '#666', textAlign: 'left' }}>{f.notes || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr style={{ background: '#f5f5f5', fontWeight: 700 }}>
+                        <td colSpan="3">Total ({fines.length} fine{fines.length !== 1 ? 's' : ''})</td>
+                        <td style={{ color: '#c62828' }}>{formatCurrency(fines.reduce((s, f) => s + f.amount, 0))}</td>
+                        <td colSpan="2" style={{ fontSize: '12px', color: '#c62828' }}>
+                          Unpaid: {formatCurrency(fines.filter(f => !f.isPaid).reduce((s, f) => s + f.amount, 0))}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              )
+
             ) : filter === 'guarantorship' ? (
 
               /* ── Guarantorship tab ── */
