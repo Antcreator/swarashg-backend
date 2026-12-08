@@ -25,7 +25,8 @@ const investmentRoutes      = require('./routes/investments');
 const registrationFeeRoutes = require('./routes/registrationFees');
 const adminRoutes           = require('./routes/admins');
 const withdrawalRoutes      = require('./routes/withdrawals');
-const chamaaFinesRoutes     = require('./routes/chamaaFines');   // ← NEW
+const chamaaFinesRoutes     = require('./routes/chamaaFines');
+const yearEndRoutes         = require('./routes/yearEnd');   // ← NEW
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -55,7 +56,8 @@ app.use('/api/investments',       investmentRoutes);
 app.use('/api/registration-fees', registrationFeeRoutes);
 app.use('/api/admins',            adminRoutes);
 app.use('/api/withdrawals',       withdrawalRoutes);
-app.use('/api/chamaa-fines',      chamaaFinesRoutes);            // ← NEW
+app.use('/api/chamaa-fines',      chamaaFinesRoutes);
+app.use('/api/year-end',          yearEndRoutes);            // ← NEW
 
 // ─── Serve React frontend (production) ──────────────────────────
 const buildPath = path.join(__dirname, '..', 'frontend', 'build');

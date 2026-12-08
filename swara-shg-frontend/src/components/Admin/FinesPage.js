@@ -3,6 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import Navbar from '../Navbar/navbar';
 import { finesAPI } from '../../Service/Api';
 import MissedSavingsFines from './MissedSavingsFines';
+import MissedChamaaFines from './MissedChamaaFines';
 import { useIsStaff } from '../Protected Route/Protectedroute';
 import '../MembersManagementAdmin/Members.css';
 import {
@@ -249,6 +250,7 @@ const FinesPage = () => {
         <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
 
         {!isStaff && <MissedSavingsFines onApplied={() => refreshAll(true)} />}
+        {!isStaff && <MissedChamaaFines onApplied={() => refreshAll(true)} />}
 
         {/* Stats cards */}
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(160px, 1fr))', gap:'16px', marginBottom:'24px' }}>

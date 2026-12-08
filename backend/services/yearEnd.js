@@ -1,0 +1,147 @@
+// Year-end reset: the financial year runs 1 Dec → 30 Nov.
+// "Close year" first ARCHIVES everything belonging to the finished year (read-only copy in
+// year_archives), then ZEROES the live figures. Seed capital is never touched.
+const { Op } = require('sequelize');
+const models = require('../models');
+const {
+  sequelize, Member, Savings, Fine, Loan, LoanPayment, LoanGuarantor, Deposit,
+  AgmFee, Statutory, Investment, SeedCapital,
+} = models;
+const GuarantorPayment = models.GuarantorPayment || null;
+
+const nairobiParts = (d = new Date()) => {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(d).reduce((a, x) => (a[x.type] = x.value, a), {});
+  return { year: Number(p.year), month: Number(p.month), day: Number(p.day) };
+};
+
+// The year that can be closed now = the one that ended on the last 30 November.
+const closableYear = (now = new Date()) => {
+  const p = nairobiParts(now);
+  const endYear = p.month === 12 ? p.year : p.year - 1;
+  return { endYear, key: `FY${endYear}`, label: `1 Dec ${endYear - 1} – 30 Nov ${endYear}`,
+    cutoffEnd: new Date(Date.UTC(endYear, 10, 30, 20, 59, 59)) };
+};
+
+let tableReady = false;
+const ensureTable = async () => {
+  if (tableReady) return;
+  await sequelize.query(`CREATE TABLE IF NOT EXISTS year_archives (
+    id SERIAL PRIMARY KEY, fy_key TEXT UNIQUE NOT NULL, label TEXT NOT NULL, end_year INTEGER NOT NULL,
+    closed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), closed_by INTEGER,
+    summary JSONB NOT NULL, data JSONB NOT NULL)`);
+  tableReady = true;
+};
+
+// Row selectors (rows that belong to the closing year or earlier)
+const savingsWhere = (Y) => ({ [Op.or]: [
+  { amount: { [Op.lt]: 0 } },                                 // deductions (AGM fee, loan-from-savings…)
+  { year: { [Op.lt]: Y } },
+  { year: Y, month: { [Op.lte]: 11 } },
+] });
+const fineWhere = (Y) => ({ [Op.or]: [
+  { year: { [Op.lt]: Y } },
+  { year: Y, month: { [Op.lte]: 11 } },
+  { year: null }, { month: null },
+] });
+const yearWhere = (Y) => ({ year: { [Op.lte]: Y } });
+
+const plain = (rows) => rows.map((r) => (r.toJSON ? r.toJSON() : r));
+
+const collect = async (Y, t) => {
+  const savings = plain(await Savings.findAll({ where: savingsWhere(Y), transaction: t }));
+  const fines   = plain(await Fine.findAll({ where: fineWhere(Y), transaction: t }));
+  const loans   = plain(await Loan.findAll({ transaction: t }));
+  const loanIds = loans.map((l) => l.id);
+  const loanPayments = loanIds.length ? plain(await LoanPayment.findAll({ where: { loanId: { [Op.in]: loanIds } }, transaction: t })) : [];
+  const loanGuarantors = loanIds.length ? plain(await LoanGuarantor.findAll({ where: { loanId: { [Op.in]: loanIds } }, transaction: t })) : [];
+  const guarantorPayments = GuarantorPayment && loanIds.length
+    ? plain(await GuarantorPayment.findAll({ where: { loanId: { [Op.in]: loanIds } }, transaction: t })) : [];
+  const agmFees    = plain(await AgmFee.findAll({ where: yearWhere(Y), transaction: t }));
+  const statutory  = plain(await Statutory.findAll({ where: yearWhere(Y), transaction: t }));
+  const investments = plain(await Investment.findAll({ where: yearWhere(Y), transaction: t }));
+  return { savings, fines, loans, loanPayments, loanGuarantors, guarantorPayments, agmFees, statutory, investments };
+};
+
+const buildSummary = async (d, info, t) => {
+  const seed = Math.round(Number(await SeedCapital.sum('amount', { transaction: t })) || 0);
+  const savingsTotal = Math.round(d.savings.filter((s) => s.isPaid).reduce((a, s) => a + Number(s.amount), 0));
+  const unpaidFines = d.fines.filter((f) => !f.isPaid);
+  const openLoans = d.loans.filter((l) => l.approvalStatus === 'approved' && ['active', 'arrears', 'default'].includes(l.status));
+  const pendingLoans = d.loans.filter((l) => l.approvalStatus === 'pending');
+  return {
+    label: info.label, endYear: info.endYear,
+    counts: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.length])),
+    savingsBalance: savingsTotal,
+    finesTotal: Math.round(d.fines.reduce((a, f) => a + Number(f.amount || 0), 0)),
+    unpaidFines: { count: unpaidFines.length, total: Math.round(unpaidFines.reduce((a, f) => a + Number(f.amount || 0), 0)) },
+    openLoans: { count: openLoans.length, balance: Math.round(openLoans.reduce((a, l) => a + Number(l.remainingBalance || 0), 0)) },
+    pendingLoans: pendingLoans.length,
+    seedCapitalKept: seed,
+  };
+};
+
+const previewClose = async (now = new Date()) => {
+  await ensureTable();
+  const info = closableYear(now);
+  const [already] = await sequelize.query('SELECT id FROM year_archives WHERE fy_key=:k', { replacements: { k: info.key } });
+  const d = await collect(info.endYear);
+  return { ...info, cutoffEnd: undefined, alreadyClosed: already.length > 0, summary: await buildSummary(d, info) };
+};
+
+const closeYear = async ({ userId = null, now = new Date() } = {}) => {
+  await ensureTable();
+  const info = closableYear(now);
+  return sequelize.transaction(async (t) => {
+    const [exist] = await sequelize.query('SELECT id FROM year_archives WHERE fy_key=:k', { replacements: { k: info.key }, transaction: t });
+    if (exist.length) { const e = new Error(`${info.label} has already been closed`); e.status = 409; throw e; }
+
+    const d = await collect(info.endYear, t);
+    const summary = await buildSummary(d, info, t);
+    // 1) archive first (inside the same transaction — if anything below fails, nothing is lost or half-done)
+    await sequelize.query(
+      `INSERT INTO year_archives (fy_key, label, end_year, closed_by, summary, data)
+       VALUES (:k, :label, :y, :by, :summary::jsonb, :data::jsonb)`,
+      { replacements: { k: info.key, label: info.label, y: info.endYear, by: userId,
+          summary: JSON.stringify(summary), data: JSON.stringify(d) }, transaction: t });
+
+    // 2) zero the live figures
+    const Y = info.endYear;
+    const del = {};
+    const loanIds = d.loans.map((l) => l.id);
+    if (loanIds.length) {
+      await Deposit.update({ loanId: null }, { where: { loanId: { [Op.in]: loanIds } }, transaction: t }); // keep deposit history
+      if (GuarantorPayment) del.guarantorPayments = await GuarantorPayment.destroy({ where: { loanId: { [Op.in]: loanIds } }, transaction: t });
+      del.loanPayments = await LoanPayment.destroy({ where: { loanId: { [Op.in]: loanIds } }, transaction: t });
+      del.loanGuarantors = await LoanGuarantor.destroy({ where: { loanId: { [Op.in]: loanIds } }, transaction: t });
+      del.loans = await Loan.destroy({ where: { id: { [Op.in]: loanIds } }, transaction: t });
+    }
+    del.savings = await Savings.destroy({ where: savingsWhere(Y), transaction: t });
+    del.fines = await Fine.destroy({ where: fineWhere(Y), transaction: t });
+    del.agmFees = await AgmFee.destroy({ where: yearWhere(Y), transaction: t });
+    del.statutory = await Statutory.destroy({ where: yearWhere(Y), transaction: t });
+    del.investments = await Investment.destroy({ where: yearWhere(Y), transaction: t });
+    // SeedCapital, Members, deposits history, chamaa cycles and registration fees are untouched.
+    return { label: info.label, archived: summary.counts, removed: del, summary };
+  });
+};
+
+const listArchives = async () => {
+  await ensureTable();
+  const [rows] = await sequelize.query('SELECT id, fy_key, label, end_year, closed_at, closed_by, summary FROM year_archives ORDER BY end_year DESC');
+  return rows;
+};
+
+const getArchive = async (id) => {
+  await ensureTable();
+  const [rows] = await sequelize.query('SELECT * FROM year_archives WHERE id=:id', { replacements: { id } });
+  if (!rows.length) return null;
+  const a = rows[0];
+  const ids = new Set();
+  Object.values(a.data).forEach((arr) => (arr || []).forEach((r) => { if (r.memberId) ids.add(r.memberId); }));
+  const members = ids.size ? await Member.findAll({ where: { id: { [Op.in]: [...ids] } }, attributes: ['id', 'firstName', 'lastName'] }) : [];
+  const names = Object.fromEntries(members.map((m) => [m.id, `${m.firstName} ${m.lastName}`]));
+  return { ...a, memberNames: names };
+};
+
+module.exports = { closableYear, previewClose, closeYear, listArchives, getArchive };

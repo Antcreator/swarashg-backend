@@ -95,6 +95,9 @@ export const loansAPI = {
   requestTopUp:              (topUpData)                     => api.post('/loans/top-up', topUpData),
   getMaxLoan:                (memberId)                      => api.get(`/loans/max-loan/${memberId}`),
   getArrearsStats: ()                                        => api.get('/loans/arrears-stats'),
+  getSavingsAvailability:    (memberId)                      => api.get(`/loans/savings-availability/${memberId}`),
+  payFromSavings:            (loanId, amount)                => api.post(`/loans/${loanId}/pay-from-savings`, { amount }),
+  runDefaultDeductions:      ()                              => api.post('/loans/default-deductions/run'),
 };
 
 // Notifications API
@@ -141,6 +144,14 @@ export const depositsAPI = {
 export const chamaaFinesAPI = {
   missedPreview: () => api.get('/chamaa-fines/missed/preview'),
   missedApply:   () => api.post('/chamaa-fines/missed/apply'),
+};
+
+// Year-end API
+export const yearEndAPI = {
+  preview:    ()   => api.get('/year-end/preview'),
+  close:      ()   => api.post('/year-end/close', { confirm: 'CLOSE YEAR' }),
+  archives:   ()   => api.get('/year-end/archives'),
+  getArchive: (id) => api.get(`/year-end/archives/${id}`),
 };
 
 // Fines API

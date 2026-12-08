@@ -27,6 +27,7 @@ import InvestmentPage from './components/Admin/InvestmentPage';
 import RegistrationFeePage from './components/Admin/RegistrationFeePage';
 import WithdrawalsPage from './components/Admin/WithdrawalsPage';
 import DepositHistory from './components/Admin/DepositHistory';
+import YearEnd from './components/Admin/YearEnd';
 
 import './App.css';
 
@@ -140,6 +141,7 @@ function App() {
           <Route path="/admin/registration-fees"         element={<ProtectedRoute requireAdmin={true}><RegistrationFeePage /></ProtectedRoute>} />
           <Route path="/admin/admins"                    element={<ProtectedRoute requireAdmin={true}><AdminManagement /></ProtectedRoute>} />
           <Route path="/admin/withdrawals"               element={<ProtectedRoute requireAdmin={true}><WithdrawalsPage /></ProtectedRoute>} />
+          <Route path="/admin/year-end"                  element={<ProtectedRoute requireAdmin={true}><YearEnd /></ProtectedRoute>} />
 
           {/* Member Routes */}
           <Route path="/member/dashboard/:id"      element={<ProtectedRoute><MemberDashboard /></ProtectedRoute>} />
