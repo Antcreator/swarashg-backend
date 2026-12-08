@@ -13,6 +13,10 @@ const TABS = [
   { key: 'savings',   label: 'Savings',  cols: [['Member', (r, n) => n[r.memberId] || r.memberId], ['Amount', (r) => fc(r.amount)], ['Month', (r) => r.month ? `${MONTHS[r.month - 1]} ${r.year}` : r.year], ['Notes', (r) => r.notes || '—']] },
   { key: 'fines',     label: 'Fines',    cols: [['Member', (r, n) => n[r.memberId] || r.memberId], ['Type', (r) => r.fineType], ['Amount', (r) => fc(r.amount)], ['Month', (r) => r.month ? `${MONTHS[r.month - 1]} ${r.year}` : r.year], ['Status', (r) => r.isPaid ? 'Paid' : 'Unpaid']] },
   { key: 'loans',     label: 'Loans',    cols: [['Member', (r, n) => n[r.memberId] || r.memberId], ['Amount', (r) => fc(r.amount)], ['Paid', (r) => fc(r.amountPaid)], ['Balance', (r) => fc(r.remainingBalance)], ['Status', (r) => r.status]] },
+  { key: 'investments', label: 'Investments', cols: [['Year', (r) => r.year], ['Month', (r) => r.month === 0 ? 'Principal' : (MONTHS[r.month - 1] || r.month)],
+      ...[4, 5, 6, 7, 8, 9, 10].map((i) => [`Inv ${i}`, (r) => fc(r[`investment${i}Amount`])])] },
+  { key: 'statutory', label: 'Statutory', cols: [['Member', (r, n) => n[r.memberId] || r.memberId], ['Year', (r) => r.year], ['Statutory', (r) => fc(r.statutoryFee)], ['Guarantor', (r) => fc(r.guarantorDeduction)], ['Other', (r) => fc(r.other)]] },
+  { key: 'chamaaContributions', label: 'Chamaa', cols: [['Slot', (r) => r.participantId], ['Amount', (r) => fc(r.amount)], ['Month', (r) => r.month ? `${MONTHS[r.month - 1]} ${r.year}` : r.year], ['Paid', (r) => r.paymentDate ? fdate(r.paymentDate) : '—']] },
   { key: 'agmFees',   label: 'AGM Fees', cols: [['Member', (r, n) => n[r.memberId] || r.memberId], ['Amount', (r) => fc(r.amount)], ['Year', (r) => r.year], ['Source', (r) => r.source || '—']] },
 ];
 
