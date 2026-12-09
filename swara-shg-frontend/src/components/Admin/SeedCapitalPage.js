@@ -60,6 +60,15 @@ const SeedCapitalPage = () => {
 
   const todayStr = () => new Date().toISOString().split('T')[0];
 
+  // ── Yearly seed capital target (FY 1 Dec – 30 Nov) ───────────────────────
+  const YEARLY_SEED = 3000;
+  const COUNT_FROM  = new Date('2026-12-09T00:00:00+03:00'); // payments before this = opening balance
+  const paidThisYear = (m) =>
+    (m.contributions || []).reduce(
+      (s, c) => (c.paymentDate && new Date(c.paymentDate) >= COUNT_FROM ? s + Number(c.amount || 0) : s), 0);
+  const dueOf    = (m) => Math.max(0, YEARLY_SEED - paidThisYear(m));
+  const targetOf = (m) => Number(m.totalSeedCapital || 0) - paidThisYear(m) + YEARLY_SEED;
+
   const filtered = data.filter(m =>
     `${m.firstName} ${m.lastName}`.toLowerCase().includes(search.toLowerCase())
   );
@@ -319,6 +328,16 @@ const SeedCapitalPage = () => {
               </span>
             )}
             <span style={{ fontSize: '12px', color: '#555', background: '#f5f5f5', borderRadius: '4px', padding: '2px 8px' }}>
+              Target: {fmt(targetOf(m))}
+            </span>
+            <span style={{
+              fontSize: '12px', fontWeight: 700, borderRadius: '4px', padding: '2px 8px',
+              color: dueOf(m) > 0 ? '#e65100' : '#2e7d32',
+              background: dueOf(m) > 0 ? '#fff3e0' : '#e8f5e9',
+            }}>
+              {dueOf(m) > 0 ? `Due: ${fmt(dueOf(m))}` : 'Paid ✓'}
+            </span>
+            <span style={{ fontSize: '12px', color: '#555', background: '#f5f5f5', borderRadius: '4px', padding: '2px 8px' }}>
               {m.contributionCount || 0} contribution{m.contributionCount !== 1 ? 's' : ''}
             </span>
             {m.lastContribution && (
@@ -400,9 +419,14 @@ const SeedCapitalPage = () => {
           className="page-header seed-page-header"
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}
         >
-          <h1 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
-            <Sprout size={24} color="#2e7d32" /> Seed Capital
-          </h1>
+          <div>
+            <h1 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
+              <Sprout size={24} color="#2e7d32" /> Seed Capital
+            </h1>
+            <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#666' }}>
+              Each member pays {fmt(YEARLY_SEED)} yearly (1 Dec – 30 Nov). Due to reach {fmt(15000)} by 30 Nov 2027.
+            </p>
+          </div>
           <input
             type="text"
             placeholder="Search member..."
@@ -423,6 +447,12 @@ const SeedCapitalPage = () => {
             <p style={{ margin: '0 0 6px', color: '#555', fontSize: '12px' }}>Members Contributed</p>
             <p style={{ margin: 0, fontSize: '22px', fontWeight: 'bold', color: '#1565c0' }}>{summary.members}</p>
           </div>
+          <div style={{ background: '#fff8e1', border: '2px solid #f9a825', borderRadius: '10px', padding: '16px' }}>
+            <p style={{ margin: '0 0 6px', color: '#555', fontSize: '12px' }}>Still Due This Year</p>
+            <p style={{ margin: 0, fontSize: '22px', fontWeight: 'bold', color: '#e65100', wordBreak: 'break-word' }}>
+              {fmt(data.reduce((s, m) => s + dueOf(m), 0))}
+            </p>
+          </div>
         </div>
 
         {loading ? (
@@ -434,12 +464,14 @@ const SeedCapitalPage = () => {
               <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
                 <colgroup>
                   <col style={{ width: '4%'  }} />
-                  <col style={{ width: '20%' }} />
-                  <col style={{ width: '13%' }} />
-                  <col style={{ width: '15%' }} />
+                  <col style={{ width: '16%' }} />
                   <col style={{ width: '10%' }} />
-                  <col style={{ width: '13%' }} />
-                  <col style={{ width: '25%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '8%'  }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '16%' }} />
                 </colgroup>
                 <thead>
                   <tr>
@@ -447,6 +479,8 @@ const SeedCapitalPage = () => {
                     <th>Member Name</th>
                     <th>Phone</th>
                     <th style={{ textAlign: 'right' }}>Total Seed Capital</th>
+                    <th style={{ textAlign: 'right' }}>Target (by 30 Nov)</th>
+                    <th style={{ textAlign: 'right' }}>Due</th>
                     <th style={{ textAlign: 'center' }}>Contributions</th>
                     <th style={{ textAlign: 'center' }}>Last Contribution</th>
                     <th style={{ textAlign: 'center' }}>Actions</th>
@@ -455,7 +489,7 @@ const SeedCapitalPage = () => {
                 <tbody>
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>No records found</td>
+                      <td colSpan="9" style={{ textAlign: 'center', padding: '40px' }}>No records found</td>
                     </tr>
                   ) : filtered.map((m, i) => {
                     const isExpanded = expandedMember === m.id;
@@ -470,6 +504,10 @@ const SeedCapitalPage = () => {
                           <td>{m.phone || '—'}</td>
                           <td style={{ textAlign: 'right', fontWeight: 'bold', color: '#2e7d32' }}>
                             {fmt(m.totalSeedCapital)}
+                          </td>
+                          <td style={{ textAlign: 'right', color: '#555' }}>{fmt(targetOf(m))}</td>
+                          <td style={{ textAlign: 'right', fontWeight: 'bold', color: dueOf(m) > 0 ? '#e65100' : '#2e7d32' }}>
+                            {dueOf(m) > 0 ? fmt(dueOf(m)) : 'Paid ✓'}
                           </td>
                           <td style={{ textAlign: 'center' }}>{m.contributionCount || 0}</td>
                           <td style={{ textAlign: 'center' }}>{fmtDate(m.lastContribution)}</td>
@@ -501,7 +539,7 @@ const SeedCapitalPage = () => {
                         {/* Expanded contributions sub-table */}
                         {isExpanded && hasContribs && (
                           <tr>
-                            <td colSpan="7" style={{ padding: 0, background: '#f9fbe7', borderBottom: '2px solid #aed581' }}>
+                            <td colSpan="9" style={{ padding: 0, background: '#f9fbe7', borderBottom: '2px solid #aed581' }}>
                               <div style={{ padding: '14px 28px 18px' }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                                   <p style={{ margin: 0, fontSize: '13px', fontWeight: 700, color: '#558b2f' }}>
@@ -579,6 +617,12 @@ const SeedCapitalPage = () => {
                       <td colSpan="3">Total</td>
                       <td style={{ textAlign: 'right', color: '#2e7d32' }}>
                         {fmt(filtered.reduce((s, m) => s + Number(m.totalSeedCapital || 0), 0))}
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        {fmt(filtered.reduce((s, m) => s + targetOf(m), 0))}
+                      </td>
+                      <td style={{ textAlign: 'right', color: '#e65100' }}>
+                        {fmt(filtered.reduce((s, m) => s + dueOf(m), 0))}
                       </td>
                       <td style={{ textAlign: 'center' }}>
                         {filtered.reduce((s, m) => s + Number(m.contributionCount || 0), 0)}
