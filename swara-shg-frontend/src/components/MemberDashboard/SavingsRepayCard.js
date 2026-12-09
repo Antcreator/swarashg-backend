@@ -75,7 +75,7 @@ const SavingsRepayCard = ({ memberId, onPaid }) => {
           <div style={{ fontSize: 12, color: '#666', display: 'flex', alignItems: 'center', gap: 4 }}><ShieldCheck size={13} /> Kept in savings (not usable)</div>
           <div style={{ fontSize: 20, fontWeight: 800, color: '#e65100' }}>{fc(info.held)}</div>
           <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>
-            <div>Seed capital this year: {info.seedDue > 0 ? <span style={{ color: '#e65100' }}>{fc(info.seedDue)} due</span> : <span style={{ color: '#2e7d32' }}>Paid ✓</span>}</div>
+            <div>Seed capital this year ({fc(info.seedRequired)} yearly, 1 Dec – 30 Nov): {info.seedDue > 0 ? <span style={{ color: '#e65100' }}>{info.seedPaid > 0 ? `${fc(info.seedPaid)} paid, ${fc(info.seedDue)} remaining` : `${fc(info.seedDue)} due`}</span> : <span style={{ color: '#2e7d32' }}>Paid ✓</span>}</div>
             <div>AGM fee this year: {info.agmDue > 0 ? <span style={{ color: '#e65100' }}>{fc(info.agmDue)} due</span> : <span style={{ color: '#2e7d32' }}>Paid ✓</span>}</div>
             {info.liability > 0 && <div>Guarantor liability: {fc(info.liability)}</div>}
           </div>

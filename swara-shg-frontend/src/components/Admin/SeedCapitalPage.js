@@ -335,7 +335,7 @@ const SeedCapitalPage = () => {
               color: dueOf(m) > 0 ? '#e65100' : '#2e7d32',
               background: dueOf(m) > 0 ? '#fff3e0' : '#e8f5e9',
             }}>
-              {dueOf(m) > 0 ? `Due: ${fmt(dueOf(m))}` : 'Paid ✓'}
+              {dueOf(m) > 0 ? `Due: ${fmt(dueOf(m))}${paidThisYear(m) > 0 ? ` (${fmt(paidThisYear(m))} paid)` : ''}` : 'Paid ✓'}
             </span>
             <span style={{ fontSize: '12px', color: '#555', background: '#f5f5f5', borderRadius: '4px', padding: '2px 8px' }}>
               {m.contributionCount || 0} contribution{m.contributionCount !== 1 ? 's' : ''}
@@ -508,6 +508,9 @@ const SeedCapitalPage = () => {
                           <td style={{ textAlign: 'right', color: '#555' }}>{fmt(targetOf(m))}</td>
                           <td style={{ textAlign: 'right', fontWeight: 'bold', color: dueOf(m) > 0 ? '#e65100' : '#2e7d32' }}>
                             {dueOf(m) > 0 ? fmt(dueOf(m)) : 'Paid ✓'}
+                            {dueOf(m) > 0 && paidThisYear(m) > 0 && (
+                              <div style={{ fontSize: '10px', fontWeight: 500, color: '#888' }}>{fmt(paidThisYear(m))} paid</div>
+                            )}
                           </td>
                           <td style={{ textAlign: 'center' }}>{m.contributionCount || 0}</td>
                           <td style={{ textAlign: 'center' }}>{fmtDate(m.lastContribution)}</td>
