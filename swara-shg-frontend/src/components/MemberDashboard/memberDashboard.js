@@ -12,6 +12,9 @@ import {
 } from 'lucide-react';
 
 const CURRENT_YEAR = new Date().getFullYear();
+// Financial year runs 1 Dec - 30 Nov, so December already belongs to next year's label (Dec 2026 -> FY 2027).
+// FY_LABEL is for what is DISPLAYED only; data queries below still use CURRENT_YEAR.
+const FY_LABEL = (() => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); })();
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const TRANSACTION_FEE = 108;
 
@@ -63,7 +66,7 @@ const EyeToggleButton = ({ valuesHidden, onToggle }) => (
 
 // ── Year badge ────────────────────────────────────────────────────
 const YearBadge = () => (
-  <span className="year-badge">{CURRENT_YEAR}</span>
+  <span className="year-badge">{FY_LABEL}</span>
 );
 
 // ── Arrears / Default Fine Banner ─────────────────────────────────
@@ -590,7 +593,7 @@ const MemberDashboard = () => {
               <span className="small-value" style={{ color: pendingFinesTotal > 0 ? '#c62828' : '#2e7d32' }}>
                 {fc(pendingFinesTotal)}
               </span>
-              <span className="small-sub">{yearlyFines.length} unpaid in {CURRENT_YEAR}</span>
+              <span className="small-sub">{yearlyFines.length} unpaid in {FY_LABEL}</span>
             </div>
           </div>
 
@@ -705,7 +708,7 @@ const MemberDashboard = () => {
           <section className="section">
             <h2>
               Recent Savings{' '}
-              <span style={{ fontSize: '13px', fontWeight: 400, color: '#888' }}>({CURRENT_YEAR})</span>
+              <span style={{ fontSize: '13px', fontWeight: 400, color: '#888' }}>({FY_LABEL})</span>
             </h2>
             {savings?.filter(s => s.year === CURRENT_YEAR).length > 0 ? (
               <div className="table-container">
@@ -732,7 +735,7 @@ const MemberDashboard = () => {
                   </tbody>
                 </table>
               </div>
-            ) : <p className="no-data">No savings recorded for {CURRENT_YEAR}</p>}
+            ) : <p className="no-data">No savings recorded for {FY_LABEL}</p>}
           </section>
 
           <SavingsRepayCard memberId={id} onPaid={() => { fetchDashboardData(); fetchActiveLoan(); }} />
@@ -893,7 +896,7 @@ const MemberDashboard = () => {
             <section className="section">
               <h2>
                 Pending Fines{' '}
-                <span style={{ fontSize: '13px', fontWeight: 400, color: '#888' }}>({CURRENT_YEAR})</span>
+                <span style={{ fontSize: '13px', fontWeight: 400, color: '#888' }}>({FY_LABEL})</span>
               </h2>
               <div className="table-container">
                 <table>

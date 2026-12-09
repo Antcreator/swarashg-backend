@@ -12,6 +12,9 @@ import {
 } from 'lucide-react';
 
 const CURRENT_YEAR = new Date().getFullYear();
+// Financial year runs 1 Dec - 30 Nov, so December already belongs to next year's label (Dec 2026 -> FY 2027).
+// FY_LABEL is for what is DISPLAYED only; data queries below still use CURRENT_YEAR.
+const FY_LABEL = (() => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); })();
 
 
 // ── Arrears penalty months: anniversary-based, not calendar-month ─────────────
@@ -269,7 +272,7 @@ const AdminDashboard = () => {
               border: '1px solid #a5d6a7', borderRadius: '20px',
               padding: '3px 12px', fontSize: '12px', fontWeight: 700,
             }}>
-              <Calendar size={12} /> Showing {CURRENT_YEAR} data
+              <Calendar size={12} /> Showing {FY_LABEL} data
             </div>
             {isStaff && (
               <div style={{
@@ -668,7 +671,7 @@ const YearBadge = () => (
     borderRadius: '10px', padding: '1px 7px', verticalAlign: 'middle',
     marginLeft: '4px', letterSpacing: '0.02em',
   }}>
-    {CURRENT_YEAR}
+    {FY_LABEL}
   </span>
 );
 
