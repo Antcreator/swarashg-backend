@@ -65,14 +65,23 @@ const getLoanTier = (amount) => {
   return LOAN_TIERS.find(tier => loanAmount >= tier.minAmount && loanAmount <= tier.maxAmount);
 };
 
-const calculateMaxLoan = async (totalSavings, memberId) => {
-  let statutoryFee = 0;
+// Statutory deduction used in the loan limit. Seed capital (3,000) + AGM fee (1,500) are part of the
+// statutory, so it is never less than their total (4,500) - even when no statutory record exists yet
+// (e.g. right after a year-end reset). A larger recorded statutory fee still wins.
+const statutoryFeeFor = async (memberId) => {
+  let recorded = 0;
   if (memberId && Statutory) {
     try {
       const record = await Statutory.findOne({ where: { memberId, year: new Date().getFullYear() }, attributes: ['statutoryFee'] });
-      statutoryFee = record ? Number(record.statutoryFee) : 0;
+      recorded = record ? Number(record.statutoryFee) : 0;
     } catch (e) {}
   }
+  const floor = Number(savingsRepay.SEED_CAPITAL_REQUIRED || 0) + Number(savingsRepay.AGM_FEE_ANNUAL || 0);
+  return Math.round(Math.max(recorded, floor));
+};
+
+const calculateMaxLoan = async (totalSavings, memberId) => {
+  const statutoryFee = await statutoryFeeFor(memberId);
   const maxLoan = Math.round((totalSavings - statutoryFee) * 3); // (Savings − Statutory Fee) × 3
   return maxLoan > 0 ? maxLoan : 0;
 };
@@ -855,8 +864,7 @@ const getMaxLoan = async (req, res) => {
   try {
     const totalSavings = Math.round(Number(await Savings.sum('amount', { where: { memberId, isPaid: true } }) || 0));
     const maxLoan = await calculateMaxLoan(totalSavings, memberId);
-    let statutoryFee = 0;
-    if (Statutory) { try { const record = await Statutory.findOne({ where: { memberId, year: new Date().getFullYear() }, attributes: ['statutoryFee'] }); statutoryFee = record ? Math.round(Number(record.statutoryFee)) : 0; } catch (e) {} }
+    const statutoryFee = await statutoryFeeFor(memberId);
     return res.json({ totalSavings, statutoryFee, maxLoan });
   } catch (error) { console.error('Get max loan error:', error); return res.status(500).json({ message: 'Failed to calculate max loan' }); }
 };

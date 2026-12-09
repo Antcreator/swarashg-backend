@@ -430,7 +430,9 @@ const MemberDashboard = () => {
   };
 
   // ── Max loan: (yearly savings − statutory deductions) × 3 ─────
-  const totalStatutoryDeductions = statutory.statutoryFee + statutory.guarantorDeduction + statutory.other;
+  // Seed capital (3,000) + AGM fee (1,500) are part of the statutory, so the fee is never below 4,500
+  const STATUTORY_MIN = 4500;
+  const totalStatutoryDeductions = Math.max(statutory.statutoryFee, STATUTORY_MIN) + statutory.guarantorDeduction + statutory.other;
   const maxLoanAmount            = Math.max(0, (yearlySavings - totalStatutoryDeductions) * 3); // (Savings − Statutory) × 3
 
   const fc = (amount) => new Intl.NumberFormat('en-KE', {
