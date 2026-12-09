@@ -80,8 +80,11 @@ const layout = (content, opts = {}) => {
               <tr>
                 <td style="vertical-align:middle">
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-                    <td style="width:38px;height:38px;background:${T.gold};border-radius:10px;text-align:center;
-                               font-family:${T.fontBase};font-size:20px;font-weight:800;color:${T.brandDark};line-height:38px">S</td>
+                    ${process.env.LOGO_URL
+                      ? `<td style="width:42px;height:42px"><img src="${process.env.LOGO_URL}" width="42" height="42" alt="Swara SHG"
+                              style="display:block;width:42px;height:42px;border-radius:10px;background:#ffffff;object-fit:contain"></td>`
+                      : `<td style="width:38px;height:38px;background:${T.gold};border-radius:10px;text-align:center;
+                               font-family:${T.fontBase};font-size:20px;font-weight:800;color:${T.brandDark};line-height:38px">S</td>`}
                     <td style="padding-left:12px;font-family:${T.fontBase};color:#ffffff">
                       <div style="font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:1.2">Swara SHG</div>
                       <div style="font-size:11px;color:#bbf7d0;letter-spacing:0.06em;text-transform:uppercase;margin-top:2px">Self Help Group</div>
