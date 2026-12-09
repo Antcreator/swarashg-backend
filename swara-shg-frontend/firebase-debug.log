@@ -1,0 +1,231 @@
+[debug] [2026-12-09T19:58:09.697Z] ----------------------------------------------------------------------
+[debug] [2026-12-09T19:58:09.699Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\ADMIN\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only hosting
+[debug] [2026-12-09T19:58:09.700Z] CLI Version:   15.20.0
+[debug] [2026-12-09T19:58:09.700Z] Platform:      win32
+[debug] [2026-12-09T19:58:09.700Z] Node Version:  v25.5.0
+[debug] [2026-12-09T19:58:09.700Z] Time:          Wed Dec 09 2026 22:58:09 GMT+0300 (East Africa Time)
+[debug] [2026-12-09T19:58:09.700Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-09T19:58:19.827Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-09T19:58:19.827Z] > authorizing via signed-in user (antonywekesa8@gmail.com)
+[debug] [2026-12-09T19:58:19.827Z] [iam] checking project swara-shg for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-09T19:58:19.828Z] Checked if tokens are valid: false, expires at: 1796840786569
+[debug] [2026-12-09T19:58:19.828Z] Checked if tokens are valid: false, expires at: 1796840786569
+[debug] [2026-12-09T19:58:19.828Z] > refreshing access token with scopes: []
+[debug] [2026-12-09T19:58:19.830Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-09T19:58:19.830Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-09T19:58:28.462Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-12-09T19:58:28.462Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-09T19:58:28.479Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions [none]
+[debug] [2026-12-09T19:58:28.479Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions  x-goog-user-project=swara-shg
+[debug] [2026-12-09T19:58:28.479Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-09T20:13:33.559Z] ----------------------------------------------------------------------
+[debug] [2026-12-09T20:13:33.562Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\ADMIN\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only hosting
+[debug] [2026-12-09T20:13:33.562Z] CLI Version:   15.20.0
+[debug] [2026-12-09T20:13:33.562Z] Platform:      win32
+[debug] [2026-12-09T20:13:33.562Z] Node Version:  v25.5.0
+[debug] [2026-12-09T20:13:33.562Z] Time:          Wed Dec 09 2026 23:13:33 GMT+0300 (East Africa Time)
+[debug] [2026-12-09T20:13:33.562Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-09T20:13:35.502Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-09T20:13:35.502Z] > authorizing via signed-in user (antonywekesa8@gmail.com)
+[debug] [2026-12-09T20:13:35.503Z] [iam] checking project swara-shg for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-09T20:13:35.504Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:13:35.504Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:13:35.504Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions [none]
+[debug] [2026-12-09T20:13:35.505Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions  x-goog-user-project=swara-shg
+[debug] [2026-12-09T20:13:35.505Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-09T20:20:05.675Z] ----------------------------------------------------------------------
+[debug] [2026-12-09T20:20:05.677Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\ADMIN\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only hosting --debug
+[debug] [2026-12-09T20:20:05.678Z] CLI Version:   15.20.0
+[debug] [2026-12-09T20:20:05.678Z] Platform:      win32
+[debug] [2026-12-09T20:20:05.678Z] Node Version:  v25.5.0
+[debug] [2026-12-09T20:20:05.678Z] Time:          Wed Dec 09 2026 23:20:05 GMT+0300 (East Africa Time)
+[debug] [2026-12-09T20:20:05.678Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-09T20:20:07.407Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-09T20:20:07.408Z] > authorizing via signed-in user (antonywekesa8@gmail.com)
+[debug] [2026-12-09T20:20:07.408Z] [iam] checking project swara-shg for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-09T20:20:07.409Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:20:07.409Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:20:07.410Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions [none]
+[debug] [2026-12-09T20:20:07.410Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions  x-goog-user-project=swara-shg
+[debug] [2026-12-09T20:20:07.411Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-09T20:22:14.033Z] ----------------------------------------------------------------------
+[debug] [2026-12-09T20:22:14.035Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\ADMIN\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only hosting
+[debug] [2026-12-09T20:22:14.036Z] CLI Version:   15.20.0
+[debug] [2026-12-09T20:22:14.036Z] Platform:      win32
+[debug] [2026-12-09T20:22:14.036Z] Node Version:  v25.5.0
+[debug] [2026-12-09T20:22:14.036Z] Time:          Wed Dec 09 2026 23:22:14 GMT+0300 (East Africa Time)
+[debug] [2026-12-09T20:22:14.036Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-09T20:22:16.338Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-09T20:22:16.339Z] > authorizing via signed-in user (antonywekesa8@gmail.com)
+[debug] [2026-12-09T20:22:16.339Z] [iam] checking project swara-shg for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-09T20:22:16.342Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:22:16.342Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:22:16.343Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions [none]
+[debug] [2026-12-09T20:22:16.343Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions  x-goog-user-project=swara-shg
+[debug] [2026-12-09T20:22:16.343Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-09T20:22:18.369Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions 200
+[debug] [2026-12-09T20:22:18.369Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-09T20:22:18.370Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:22:18.370Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:22:18.370Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/swara-shg [none]
+[debug] [2026-12-09T20:22:30.891Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/swara-shg 200
+[debug] [2026-12-09T20:22:30.891Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/swara-shg {"projectId":"swara-shg","projectNumber":"863180224744","displayName":"swara-shg","name":"projects/swara-shg","resources":{"hostingSite":"swara-shg"},"state":"ACTIVE","labels":{"firebase":"enabled"},"etag":"1_c825784e-77e8-4bf3-aeba-495dc1f223d3"}
+[info] 
+[info] === Deploying to 'swara-shg'...
+[info] 
+[info] i  deploying hosting 
+[debug] [2026-12-09T20:22:30.894Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:22:30.894Z] Checked if tokens are valid: true, expires at: 1796849907462
+[debug] [2026-12-09T20:22:30.894Z] >>> [apiv2][query] GET https://firebasehosting.googleapis.com/v1beta1/projects/swara-shg/sites/swara-shg [none]
+[debug] [2026-12-09T21:12:10.754Z] ----------------------------------------------------------------------
+[debug] [2026-12-09T21:12:10.757Z] Command:       C:\Program Files\nodejs\node.exe C:\Users\ADMIN\AppData\Roaming\npm\node_modules\firebase-tools\lib\bin\firebase.js deploy --only hosting --debug
+[debug] [2026-12-09T21:12:10.757Z] CLI Version:   15.20.0
+[debug] [2026-12-09T21:12:10.757Z] Platform:      win32
+[debug] [2026-12-09T21:12:10.757Z] Node Version:  v25.5.0
+[debug] [2026-12-09T21:12:10.757Z] Time:          Thu Dec 10 2026 00:12:10 GMT+0300 (East Africa Time)
+[debug] [2026-12-09T21:12:10.758Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-12-09T21:12:13.147Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-12-09T21:12:13.147Z] > authorizing via signed-in user (antonywekesa8@gmail.com)
+[debug] [2026-12-09T21:12:13.147Z] [iam] checking project swara-shg for permissions ["firebase.projects.get","firebasehosting.sites.update"]
+[debug] [2026-12-09T21:12:13.149Z] Checked if tokens are valid: false, expires at: 1796849907462
+[debug] [2026-12-09T21:12:13.150Z] Checked if tokens are valid: false, expires at: 1796849907462
+[debug] [2026-12-09T21:12:13.150Z] > refreshing access token with scopes: []
+[debug] [2026-12-09T21:12:13.151Z] >>> [apiv2][query] POST https://www.googleapis.com/oauth2/v3/token [none]
+[debug] [2026-12-09T21:12:13.152Z] >>> [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-09T21:12:13.914Z] <<< [apiv2][status] POST https://www.googleapis.com/oauth2/v3/token 200
+[debug] [2026-12-09T21:12:13.914Z] <<< [apiv2][body] POST https://www.googleapis.com/oauth2/v3/token [omitted]
+[debug] [2026-12-09T21:12:13.929Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions [none]
+[debug] [2026-12-09T21:12:13.930Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions  x-goog-user-project=swara-shg
+[debug] [2026-12-09T21:12:13.930Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-09T21:12:15.755Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions 200
+[debug] [2026-12-09T21:12:15.755Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/swara-shg:testIamPermissions {"permissions":["firebase.projects.get","firebasehosting.sites.update"]}
+[debug] [2026-12-09T21:12:15.756Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:15.756Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:15.756Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/swara-shg [none]
+[debug] [2026-12-09T21:12:16.537Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/swara-shg 200
+[debug] [2026-12-09T21:12:16.537Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/swara-shg {"projectId":"swara-shg","projectNumber":"863180224744","displayName":"swara-shg","name":"projects/swara-shg","resources":{"hostingSite":"swara-shg"},"state":"ACTIVE","labels":{"firebase":"enabled"},"etag":"1_c825784e-77e8-4bf3-aeba-495dc1f223d3"}
+[info] 
+[info] === Deploying to 'swara-shg'...
+[info] 
+[info] i  deploying hosting 
+[debug] [2026-12-09T21:12:16.540Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:16.540Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:16.540Z] >>> [apiv2][query] GET https://firebasehosting.googleapis.com/v1beta1/projects/swara-shg/sites/swara-shg [none]
+[debug] [2026-12-09T21:12:18.784Z] <<< [apiv2][status] GET https://firebasehosting.googleapis.com/v1beta1/projects/swara-shg/sites/swara-shg 200
+[debug] [2026-12-09T21:12:18.785Z] <<< [apiv2][body] GET https://firebasehosting.googleapis.com/v1beta1/projects/swara-shg/sites/swara-shg {"name":"projects/swara-shg/sites/swara-shg","defaultUrl":"https://swara-shg.web.app","type":"DEFAULT_SITE"}
+[debug] [2026-12-09T21:12:18.786Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:18.786Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:18.787Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/versions [none]
+[debug] [2026-12-09T21:12:18.787Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/versions {"status":"CREATED","labels":{"deployment-tool":"cli-firebase"}}
+[debug] [2026-12-09T21:12:20.889Z] <<< [apiv2][status] POST https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/versions 200
+[debug] [2026-12-09T21:12:20.889Z] <<< [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/versions {"name":"projects/863180224744/sites/swara-shg/versions/322fc11fc392a336","status":"CREATED","config":{},"labels":{"deployment-tool":"cli-firebase"}}
+[info] i  hosting[swara-shg]: beginning deploy... 
+[info] i  hosting[swara-shg]: found 12 files in build 
+[debug] [2026-12-09T21:12:20.908Z] [hosting] uploading with 200 concurrency
+[debug] [2026-12-09T21:12:21.166Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:21.167Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:21.169Z] [hosting] hash cache [YnVpbGQ] stored for 12 files
+[debug] [2026-12-09T21:12:21.169Z] [hosting][hash queue][FINAL] {"max":254,"min":2,"avg":28.833333333333332,"active":0,"complete":12,"success":12,"errored":0,"retried":0,"total":12,"elapsed":259}
+[debug] [2026-12-09T21:12:21.170Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/863180224744/sites/swara-shg/versions/322fc11fc392a336:populateFiles [none]
+[debug] [2026-12-09T21:12:21.170Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/863180224744/sites/swara-shg/versions/322fc11fc392a336:populateFiles {"files":{"/service-worker.js":"589768fb4555e9b8015249fb35b8f87cc3a0e6ccb6571e46cc1b9e0b8a5eeac1","/robots.txt":"bfe106a3fb878dc83461c86818bf74fc1bdc7f28538ba613cd3e775516ce8b49","/manifest.json":"d8a01a9e24cc1988447727fc67828741e19b42b47f1f33e3fc36a393979f441b","/logo2.png":"f6a173563509ad73637fd4734db216e59bd23e1e54e9f245a23fae2dd85db7f9","/email-logo.png":"f6a173563509ad73637fd4734db216e59bd23e1e54e9f245a23fae2dd85db7f9","/asset-manifest.json":"c11335afe7338a7fcad0fa6899269777b456f223f2cdc083f9c91f25abac4ce3","/index.html":"890a632cbc06b39e2360b352a3ef5c8865f6a047cf55398eb12e048b5412f6a8","/static/js/main.b27ff1c5.js.LICENSE.txt":"069fe7477cfed2d8cd2eed8c5bab02a6540c66c38f8ee875d98de7ee7181dcd4","/static/css/main.c521551f.css":"5351caaaed6913ca6f84e5b15cdb36f348f69ad9c1f2c23cb607fa30dcffd834","/static/css/main.c521551f.css.map":"82583f9c264568dddb14a8e26c0384ea7f0b0197276f1fb0282efbb5b1a58c5d","/static/js/main.b27ff1c5.js":"8f3b4e36e19bc5d1c3fe7fd6bc08f211183347ccbce2299136c941515d3ef8ac","/static/js/main.b27ff1c5.js.map":"5978e70c6a0c1e232977f236f2f4709d4082efb5bf056a24a9ded30b98b33874"}}
+[debug] [2026-12-09T21:12:22.183Z] <<< [apiv2][status] POST https://firebasehosting.googleapis.com/v1beta1/projects/863180224744/sites/swara-shg/versions/322fc11fc392a336:populateFiles 200
+[debug] [2026-12-09T21:12:22.183Z] <<< [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/863180224744/sites/swara-shg/versions/322fc11fc392a336:populateFiles {"uploadRequiredHashes":["5978e70c6a0c1e232977f236f2f4709d4082efb5bf056a24a9ded30b98b33874","890a632cbc06b39e2360b352a3ef5c8865f6a047cf55398eb12e048b5412f6a8","c11335afe7338a7fcad0fa6899269777b456f223f2cdc083f9c91f25abac4ce3","8f3b4e36e19bc5d1c3fe7fd6bc08f211183347ccbce2299136c941515d3ef8ac"],"uploadUrl":"https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files"}
+[debug] [2026-12-09T21:12:22.184Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:22.184Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:22.185Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:22.185Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:22.185Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:22.185Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:22.185Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:22.185Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:22.186Z] >>> [apiv2][query] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/5978e70c6a0c1e232977f236f2f4709d4082efb5bf056a24a9ded30b98b33874 [none]
+[debug] [2026-12-09T21:12:22.186Z] >>> [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/5978e70c6a0c1e232977f236f2f4709d4082efb5bf056a24a9ded30b98b33874 [stream]
+[debug] [2026-12-09T21:12:22.187Z] >>> [apiv2][query] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/890a632cbc06b39e2360b352a3ef5c8865f6a047cf55398eb12e048b5412f6a8 [none]
+[debug] [2026-12-09T21:12:22.187Z] >>> [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/890a632cbc06b39e2360b352a3ef5c8865f6a047cf55398eb12e048b5412f6a8 [stream]
+[debug] [2026-12-09T21:12:22.188Z] >>> [apiv2][query] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/c11335afe7338a7fcad0fa6899269777b456f223f2cdc083f9c91f25abac4ce3 [none]
+[debug] [2026-12-09T21:12:22.188Z] >>> [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/c11335afe7338a7fcad0fa6899269777b456f223f2cdc083f9c91f25abac4ce3 [stream]
+[debug] [2026-12-09T21:12:22.189Z] >>> [apiv2][query] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/8f3b4e36e19bc5d1c3fe7fd6bc08f211183347ccbce2299136c941515d3ef8ac [none]
+[debug] [2026-12-09T21:12:22.189Z] >>> [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/8f3b4e36e19bc5d1c3fe7fd6bc08f211183347ccbce2299136c941515d3ef8ac [stream]
+[debug] [2026-12-09T21:12:22.190Z] [hosting][populate queue][FINAL] {"max":1019,"min":1019,"avg":1019,"active":0,"complete":1,"success":1,"errored":0,"retried":0,"total":1,"elapsed":1024}
+[debug] [2026-12-09T21:12:22.190Z] [hosting] uploads queued: 4
+[info] i  hosting: uploading new files [0/4] (0%) 
+[debug] [2026-12-09T21:12:24.114Z] <<< [apiv2][status] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/c11335afe7338a7fcad0fa6899269777b456f223f2cdc083f9c91f25abac4ce3 200
+[debug] [2026-12-09T21:12:24.114Z] <<< [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/c11335afe7338a7fcad0fa6899269777b456f223f2cdc083f9c91f25abac4ce3 [stream]
+[debug] [2026-12-09T21:12:24.202Z] <<< [apiv2][status] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/890a632cbc06b39e2360b352a3ef5c8865f6a047cf55398eb12e048b5412f6a8 200
+[debug] [2026-12-09T21:12:24.203Z] <<< [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/890a632cbc06b39e2360b352a3ef5c8865f6a047cf55398eb12e048b5412f6a8 [stream]
+[debug] [2026-12-09T21:12:24.219Z] <<< [apiv2][status] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/8f3b4e36e19bc5d1c3fe7fd6bc08f211183347ccbce2299136c941515d3ef8ac 200
+[debug] [2026-12-09T21:12:24.219Z] <<< [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/8f3b4e36e19bc5d1c3fe7fd6bc08f211183347ccbce2299136c941515d3ef8ac [stream]
+[debug] [2026-12-09T21:12:24.248Z] <<< [apiv2][status] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/5978e70c6a0c1e232977f236f2f4709d4082efb5bf056a24a9ded30b98b33874 200
+[debug] [2026-12-09T21:12:24.248Z] <<< [apiv2][body] POST https://upload-firebasehosting.googleapis.com/upload/sites/swara-shg/versions/322fc11fc392a336/files/5978e70c6a0c1e232977f236f2f4709d4082efb5bf056a24a9ded30b98b33874 [stream]
+[debug] [2026-12-09T21:12:24.249Z] [hosting][upload queue][FINAL] {"max":2065,"min":1929,"avg":2011.75,"active":0,"complete":4,"success":4,"errored":0,"retried":0,"total":4,"elapsed":2065}
+[info] i  hosting: upload complete 
+[info] +  hosting[swara-shg]: file upload complete 
+[debug] [2026-12-09T21:12:24.249Z] [hosting] deploy completed after 3358ms
+[debug] [2026-12-09T21:12:24.249Z] [
+  {
+    "config": {
+      "site": "swara-shg",
+      "public": "build",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "glob": "**",
+          "destination": "/index.html"
+        }
+      ],
+      "headers": [
+        {
+          "glob": "**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            },
+            {
+              "key": "Pragma",
+              "value": "no-cache"
+            },
+            {
+              "key": "Expires",
+              "value": "0"
+            }
+          ]
+        },
+        {
+          "glob": "/static/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=31536000, immutable"
+            }
+          ]
+        }
+      ]
+    },
+    "version": "projects/863180224744/sites/swara-shg/versions/322fc11fc392a336"
+  }
+]
+[info] i  hosting[swara-shg]: finalizing version... 
+[debug] [2026-12-09T21:12:24.251Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:24.251Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:24.251Z] >>> [apiv2][query] PATCH https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/versions/322fc11fc392a336 updateMask=status%2Cconfig
+[debug] [2026-12-09T21:12:24.252Z] >>> [apiv2][body] PATCH https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/versions/322fc11fc392a336 {"status":"FINALIZED","config":{"rewrites":[{"glob":"**","path":"/index.html"}],"headers":[{"glob":"**","headers":{"Cache-Control":"no-cache, no-store, must-revalidate","Pragma":"no-cache","Expires":"0"}},{"glob":"/static/**","headers":{"Cache-Control":"public, max-age=31536000, immutable"}}]}}
+[debug] [2026-12-09T21:12:25.873Z] <<< [apiv2][status] PATCH https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/versions/322fc11fc392a336 200
+[debug] [2026-12-09T21:12:25.873Z] <<< [apiv2][body] PATCH https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/versions/322fc11fc392a336 {"name":"projects/863180224744/sites/swara-shg/versions/322fc11fc392a336","status":"FINALIZED","config":{"headers":[{"headers":{"Expires":"0","Cache-Control":"no-cache, no-store, must-revalidate","Pragma":"no-cache"},"glob":"**"},{"headers":{"Cache-Control":"public, max-age=31536000, immutable"},"glob":"/static/**"}],"rewrites":[{"glob":"**","path":"/index.html"}]},"labels":{"deployment-tool":"cli-firebase"},"createTime":"2026-12-09T21:12:16.465937Z","createUser":{"email":"antonywekesa8@gmail.com"},"finalizeTime":"2026-12-09T21:12:22.597248Z","finalizeUser":{"email":"antonywekesa8@gmail.com"}}
+[debug] [2026-12-09T21:12:25.873Z] [hosting] finalized version for swara-shg:[object Object]
+[info] +  hosting[swara-shg]: version finalized 
+[info] i  hosting[swara-shg]: releasing new version... 
+[debug] [2026-12-09T21:12:25.874Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:25.874Z] Checked if tokens are valid: true, expires at: 1796854332914
+[debug] [2026-12-09T21:12:25.874Z] >>> [apiv2][query] POST https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/channels/live/releases versionName=projects%2F863180224744%2Fsites%2Fswara-shg%2Fversions%2F322fc11fc392a336
+[debug] [2026-12-09T21:12:25.874Z] >>> [apiv2][body] POST https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/channels/live/releases {}
+[debug] [2026-12-09T21:12:28.165Z] <<< [apiv2][status] POST https://firebasehosting.googleapis.com/v1beta1/projects/-/sites/swara-shg/channels/live/releases 200

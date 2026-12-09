@@ -8,7 +8,7 @@ import SavingsRepayCard from './SavingsRepayCard';
 import './memberDashboard.css';
 import {
   Coins, ClipboardList, AlertTriangle, Sprout, Package, Landmark,
-  Handshake, FileText, Eye, EyeOff, Banknote, CalendarDays,
+  Handshake, FileText, Eye, EyeOff, Banknote, CalendarDays, Wallet, X,
 } from 'lucide-react';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -210,6 +210,7 @@ const MemberDashboard = () => {
   const [memberSeedCapital, setMemberSeedCapital]     = useState(0);
   const [agmFeePaid, setAgmFeePaid]                   = useState(0);
   const [agmAnnualFee, setAgmAnnualFee]               = useState(AGM_ANNUAL_FEE_DEFAULT);
+  const [showSavingsRepay, setShowSavingsRepay]       = useState(false);
   const [statutory, setStatutory]                     = useState({ statutoryFee: 0, guarantorDeduction: 0, other: 0 });
 
   // ── Active loan in arrears/default for the banner ─────────────
@@ -430,9 +431,7 @@ const MemberDashboard = () => {
   };
 
   // ── Max loan: (yearly savings − statutory deductions) × 3 ─────
-  // Seed capital (3,000) + AGM fee (1,500) are part of the statutory, so the fee is never below 4,500
-  const STATUTORY_MIN = 4500;
-  const totalStatutoryDeductions = Math.max(statutory.statutoryFee, STATUTORY_MIN) + statutory.guarantorDeduction + statutory.other;
+  const totalStatutoryDeductions = statutory.statutoryFee + statutory.guarantorDeduction + statutory.other;
   const maxLoanAmount            = Math.max(0, (yearlySavings - totalStatutoryDeductions) * 3); // (Savings − Statutory) × 3
 
   const fc = (amount) => new Intl.NumberFormat('en-KE', {
@@ -522,6 +521,39 @@ const MemberDashboard = () => {
   return (
     <>
       <Navbar />
+
+      {showSavingsRepay && (
+        <div
+          onClick={() => setShowSavingsRepay(false)}
+          style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 1000,
+            display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
+            overflowY: 'auto', padding: '16px', WebkitOverflowScrolling: 'touch',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ position: 'relative', width: '100%', maxWidth: 560, margin: '24px 0' }}
+          >
+            <button
+              type="button"
+              onClick={() => setShowSavingsRepay(false)}
+              aria-label="Close"
+              style={{
+                position: 'absolute', top: 10, right: 10, zIndex: 2, width: 32, height: 32,
+                borderRadius: '50%', border: 'none', background: '#f1f1f1', color: '#444',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+              }}
+            >
+              <X size={16} />
+            </button>
+            <SavingsRepayCard
+              memberId={id}
+              onPaid={() => { fetchDashboardData(); fetchActiveLoan(); }}
+            />
+          </div>
+        </div>
+      )}
       <div className="dashboard-container">
 
         <div className="dashboard-header">
@@ -634,6 +666,24 @@ const MemberDashboard = () => {
             </div>
           </div>
 
+          {/* Pay Loan from Savings — tap to open */}
+          <div
+            className="stat-card small-card"
+            role="button"
+            tabIndex={0}
+            onClick={() => setShowSavingsRepay(true)}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setShowSavingsRepay(true); }}
+            style={{ cursor: 'pointer' }}
+          >
+            <span className="small-icon" style={{ background: '#e8f5e9', color: '#2e7d32' }}>
+              <Wallet size={18} />
+            </span>
+            <div className="small-body">
+              <span className="small-label">Pay Loan from Savings</span>
+              <span className="small-sub" style={{ color: '#2e7d32', fontWeight: 600 }}>Tap to view &amp; pay</span>
+            </div>
+          </div>
+
           {/* Others */}
           <div className="stat-card small-card">
             <span className="small-icon" style={{ background: '#f3e5f5', color: '#6a1b9a' }}>
@@ -740,7 +790,6 @@ const MemberDashboard = () => {
             ) : <p className="no-data">No savings recorded for {FY_LABEL}</p>}
           </section>
 
-          <SavingsRepayCard memberId={id} onPaid={() => { fetchDashboardData(); fetchActiveLoan(); }} />
 
           <section className="section">
             <h2>My Active Loans</h2>
