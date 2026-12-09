@@ -15,6 +15,23 @@ const nairobiMonthYear = (d = new Date()) => {
   return { month: Number(p.month), year: Number(p.year) };
 };
 
+// Financial year runs 1 Dec - 30 Nov (Nairobi). Seed capital (3,000) and the AGM fee are due EVERY financial year.
+const financialYearStart = () => {
+  const { month, year } = nairobiMonthYear();
+  return new Date(Date.UTC(month === 12 ? year : year - 1, 11, 1) - 3 * 3600 * 1000); // 1 Dec 00:00 Nairobi
+};
+const getYearlyObligations = async (memberId) => {
+  const fyStart = financialYearStart();
+  const { year } = nairobiMonthYear();
+  const seedPaid = Number(await SeedCapital.sum('amount', { where: { memberId, paymentDate: { [Op.gte]: fyStart } } })) || 0;
+  const agmPaid  = Number(await AgmFee.sum('amount', { where: { memberId, year } })) || 0;
+  return {
+    seedPaid, agmPaid,
+    seedDue: Math.max(0, SEED_CAPITAL_REQUIRED - seedPaid),
+    agmDue:  Math.max(0, AGM_FEE_ANNUAL - agmPaid),
+  };
+};
+
 const totalRepaymentOf = (loan) => {
   const principal = Number(loan.amount || 0);
   const fee = Number(loan.transactionFee ?? 108);
@@ -57,16 +74,12 @@ const getSavingsAvailability = async (memberId) => {
   const liability = guarantees.reduce((s, g) => s + g.liability, 0);
 
   // Unpaid seed capital and this year's AGM fee are also kept back (they stay in savings, they are not paid out here)
-  const year = nairobiMonthYear().year;
-  const seedPaid = Number(await SeedCapital.sum('amount', { where: { memberId } })) || 0;
-  const agmPaid  = Number(await AgmFee.sum('amount', { where: { memberId, year } })) || 0;
-  const seedDue  = Math.max(0, SEED_CAPITAL_REQUIRED - seedPaid);
-  const agmDue   = Math.max(0, AGM_FEE_ANNUAL - agmPaid);
+  const { seedPaid, agmPaid, seedDue, agmDue } = await getYearlyObligations(memberId);
   const held     = seedDue + agmDue + liability;
 
   const afterGuarantees = Math.max(0, totalSavings - liability);   // used by the default deduction (it pays seed/AGM itself)
   const available       = Math.max(0, totalSavings - held);        // what the member may use to pay his loan
-  return { totalSavings, liability, seedDue, agmDue, held, available, afterGuarantees, guarantees };
+  return { totalSavings, liability, seedPaid, agmPaid, seedRequired: SEED_CAPITAL_REQUIRED, agmRequired: AGM_FEE_ANNUAL, seedDue, agmDue, held, available, afterGuarantees, guarantees };
 };
 
 // Moves `amount` from the borrower's savings into the loan. Caller checks the limits.
@@ -110,10 +123,7 @@ const autoDeductForDefault = async (loan) => {
   if (available <= 0) return 0;
 
   const year = nairobiMonthYear().year;
-  const seedPaid = Number(await SeedCapital.sum('amount', { where: { memberId: loan.memberId } })) || 0;
-  const agmPaid  = Number(await AgmFee.sum('amount', { where: { memberId: loan.memberId, year } })) || 0;
-  const seedDue  = Math.max(0, SEED_CAPITAL_REQUIRED - seedPaid);
-  const agmDue   = Math.max(0, AGM_FEE_ANNUAL - agmPaid);
+  const { seedDue, agmDue } = await getYearlyObligations(loan.memberId);
 
   let pool = available;
   const seedTake = Math.min(pool, seedDue); pool -= seedTake;

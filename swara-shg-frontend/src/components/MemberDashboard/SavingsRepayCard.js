@@ -36,7 +36,12 @@ const SavingsRepayCard = ({ memberId, onPaid }) => {
 
   useEffect(() => { if (memberId) load(); }, [memberId, load]);
 
-  if (error) return null;
+  if (error) return (
+    <section className="section">
+      <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Wallet size={18} /> Pay Loan from Savings</h2>
+      <p style={{ color: '#c62828', fontSize: 13 }}>{error}. If this says "not found", the backend loan routes for savings are not deployed yet.</p>
+    </section>
+  );
   if (!info) return null;
 
   const open = (loan) => {
@@ -70,15 +75,19 @@ const SavingsRepayCard = ({ memberId, onPaid }) => {
           <div style={{ fontSize: 12, color: '#666', display: 'flex', alignItems: 'center', gap: 4 }}><ShieldCheck size={13} /> Kept in savings (not usable)</div>
           <div style={{ fontSize: 20, fontWeight: 800, color: '#e65100' }}>{fc(info.held)}</div>
           <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>
-            {info.seedDue > 0 && <div>Seed capital due: {fc(info.seedDue)}</div>}
-            {info.agmDue > 0 && <div>AGM fee due: {fc(info.agmDue)}</div>}
+            <div>Seed capital this year: {info.seedDue > 0 ? <span style={{ color: '#e65100' }}>{fc(info.seedDue)} due</span> : <span style={{ color: '#2e7d32' }}>Paid ✓</span>}</div>
+            <div>AGM fee this year: {info.agmDue > 0 ? <span style={{ color: '#e65100' }}>{fc(info.agmDue)} due</span> : <span style={{ color: '#2e7d32' }}>Paid ✓</span>}</div>
             {info.liability > 0 && <div>Guarantor liability: {fc(info.liability)}</div>}
-            {info.held === 0 && <div>Nothing held back</div>}
           </div>
         </div>
         <div style={{ ...box, borderColor: '#66bb6a', background: '#f1f8e9' }}>
           <div style={{ fontSize: 12, color: '#555' }}>Available to pay a loan</div>
           <div style={{ fontSize: 20, fontWeight: 800, color: '#2e7d32' }}>{fc(info.available)}</div></div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: '#fff8e1', border: '1px solid #ffe082', borderRadius: 8, padding: '10px 12px', fontSize: 12, color: '#8d6e63', marginBottom: 12 }}>
+        <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 1, color: '#e65100' }} />
+        <span><strong>Please note:</strong> You forfeit all the dividend portion the savings earned by offsetting your loan using the savings.</span>
       </div>
 
       {info.guarantees.length > 0 && (
@@ -116,6 +125,7 @@ const SavingsRepayCard = ({ memberId, onPaid }) => {
                 value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
             <p style={{ fontSize: 12, color: '#666' }}>This amount is taken out of your savings and paid straight to the loan. It cannot be undone.</p>
+            <p style={{ fontSize: 12, color: '#e65100', fontWeight: 600 }}>Please note: You forfeit all the dividend portion the savings earned by offsetting your loan using the savings.</p>
             {msg && <p style={{ color: '#c62828', fontSize: 13 }}>{msg}</p>}
             <div className="modal-actions">
               <button className="btn-secondary" disabled={busy} onClick={() => setModal(null)}>Cancel</button>
