@@ -638,7 +638,54 @@ const adminGuarantorRequestOffice = (member, loan) => ({
   `, { accentColor: T.amber, badgeLabel: 'Office Guarantor Request' }),
 });
 
+// ═══════════════════════════════════════════════════════════════
+//  SAVINGS DEDUCTION TEMPLATES
+// ═══════════════════════════════════════════════════════════════
+const DIVIDEND_NOTE = 'Please note: You forfeit all the dividend portion the savings earned by offsetting your loan using the savings.';
+
+// Automatic deduction when a loan is in default: seed capital -> AGM fee -> loan
+const savingsDeducted = (member, d) => ({
+  subject: `Savings Deducted for Defaulted Loan`,
+  html: layout(`
+    ${greeting(member.firstName)}
+    ${para(`Because your loan${d.loanId ? ` (#${d.loanId})` : ''} is in <strong style="color:${T.red}">default</strong>, amounts have been deducted from your savings.`)}
+    ${heroStat('Total Deducted', fmt((d.seed || 0) + (d.agm || 0) + (d.loan || 0)), { color: T.red, bg: T.redBg, border: T.redBorder })}
+    ${dataTable([
+      ...(d.seed > 0 ? [['Seed Capital', fmt(d.seed)]] : []),
+      ...(d.agm  > 0 ? [['AGM Fee',      fmt(d.agm)]]  : []),
+      ...(d.loan > 0 ? [['Loan Repayment', fmt(d.loan)]] : []),
+      ['Loan Balance Now', fmt(d.remainingBalance)],
+      ['Date', fdt(new Date())],
+    ], { accentColor: T.red, bgColor: T.redBg, borderColor: T.redBorder })}
+    ${d.loan > 0 ? alert('Dividend Forfeited', DIVIDEND_NOTE, { color: T.amber, bg: T.amberBg, border: T.amberBorder, icon: 'ℹ️' }) : ''}
+    ${d.remainingBalance > 0
+      ? para(`Savings held back for guarantees you have given will be applied once they are released. The outstanding balance is still due.`)
+      : successBanner('Your loan is now fully paid.')}
+    ${cta('Log in to your account to see your updated savings and loan balance.')}
+  `, { accentColor: T.red, badgeLabel: 'Savings Deducted' }),
+});
+
+// Member chose to pay (part of) the loan from savings
+const loanPaidFromSavings = (member, d) => ({
+  subject: d.fullyPaid ? `Loan Fully Paid From Savings` : `Loan Payment From Savings`,
+  html: layout(`
+    ${greeting(member.firstName)}
+    ${para(`You paid part of your loan from your savings.`)}
+    ${heroStat('Paid From Savings', fmt(d.amount), { color: T.green, bg: T.greenBg, border: T.greenBorder })}
+    ${dataTable([
+      ...(d.loanId ? [['Loan', `#${d.loanId}`]] : []),
+      ['Remaining Balance', fmt(d.remainingBalance)],
+      ...(d.fullyPaid ? [['Loan Status', '✓ FULLY PAID']] : []),
+      ['Date', fdt(new Date())],
+    ], { accentColor: T.green, bgColor: T.greenBg, borderColor: T.greenBorder })}
+    ${alert('Dividend Forfeited', DIVIDEND_NOTE, { color: T.amber, bg: T.amberBg, border: T.amberBorder, icon: 'ℹ️' })}
+    ${d.fullyPaid ? successBanner('🎉 Congratulations — your loan is now fully paid!') : cta('Keep up your payments to maintain a good credit record.')}
+  `, { accentColor: T.green, badgeLabel: 'Paid From Savings' }),
+});
+
 module.exports = {
+  savingsDeducted,
+  loanPaidFromSavings,
   memberWelcome,
   depositSubmitted,
   depositApproved,

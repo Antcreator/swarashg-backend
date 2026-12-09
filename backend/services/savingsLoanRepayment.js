@@ -3,6 +3,8 @@
 //   • pay a loan from savings (member button) and auto-deduct savings when a loan defaults
 const { Op } = require('sequelize');
 const { Savings, Loan, LoanGuarantor, LoanPayment, Member, User, SeedCapital, AgmFee, sequelize } = require('../models');
+const { sendEmail } = require('./emailService');
+const emailTemplates = require('./emailTemplates');
 
 // Obligations settled from savings BEFORE a defaulted loan is repaid (override with env vars if the amounts change)
 const SEED_CAPITAL_REQUIRED = Number(process.env.SEED_CAPITAL_REQUIRED) || 3000;
@@ -94,7 +96,7 @@ const getSavingsAvailability = async (memberId) => {
 const applySavingsToLoan = async (loan, amount, { reason = 'Loan repayment from savings', method = SAVINGS_METHOD } = {}) => {
   const amt = Math.round(Number(amount));
   if (!(amt > 0)) return 0;
-  return sequelize.transaction(async (t) => {
+  const result = await sequelize.transaction(async (t) => {
     const now = new Date();
     const { month, year } = nairobiMonthYear(now);
     await Savings.create({
@@ -114,6 +116,17 @@ const applySavingsToLoan = async (loan, amount, { reason = 'Loan repayment from 
     await loan.save({ transaction: t });
     return amt;
   });
+
+  // Email the member (never blocks or fails the payment)
+  try {
+    const m = await Member.findByPk(loan.memberId, { include: [{ model: User, as: 'user' }] });
+    if (m && m.user && m.user.email) {
+      sendEmail({ to: m.user.email, ...emailTemplates.loanPaidFromSavings(m, {
+        amount: amt, loanId: loan.id, remainingBalance: Number(loan.remainingBalance || 0), fullyPaid: loan.status === 'paid',
+      }) });
+    }
+  } catch (e) { console.error('Savings payment email failed:', e.message); }
+  return result;
 };
 
 const hasSavingsDeduction = async (loanId) =>
@@ -186,6 +199,12 @@ const autoDeductForDefault = async (loan) => {
       memberId: loan.memberId, type: 'loan_payment', title: 'Savings deducted for defaulted loan',
       message: `Deducted from your savings: ${parts.join(', ')}.`, relatedLoanId: loan.id,
     });
+    if (user && user.email) {
+      sendEmail({ to: user.email, ...emailTemplates.savingsDeducted(m, {
+        seed: Math.round(seedTake), agm: Math.round(agmTake), loan: Math.round(loanTake),
+        loanId: loan.id, remainingBalance: await outstandingOf(loan),
+      }) });
+    }
   } catch (e) { console.error('Default deduction notification failed:', e.message); }
   return Math.round(loanTake);
 };

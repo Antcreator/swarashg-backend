@@ -91,7 +91,7 @@ const getMemberById = async (req, res) => {
 
 // ─── POST /members ──────────────────────────────────────────────
 const createMember = async (req, res) => {
-  const { email, password, firstName, lastName, phone, dateJoined } = req.body;
+  const { email, password, firstName, lastName, phone, dateJoined, contactEmail } = req.body;
 
   try {
     const existingUser = await User.findOne({ where: { email } });
@@ -113,12 +113,13 @@ const createMember = async (req, res) => {
       firstName,
       lastName,
       phone,
+      contactEmail: contactEmail ? String(contactEmail).trim().toLowerCase() : null,
       dateJoined: dateJoined || new Date(),
     });
 
     try {
       await sendEmail({
-        to: email,
+        to: member.contactEmail || email, // personal inbox if we have one
         ...emailTemplates.memberWelcome({ firstName, lastName }, { email, password }),
       });
     } catch (emailErr) {
@@ -138,7 +139,7 @@ const createMember = async (req, res) => {
 // ─── PUT /members/:id ───────────────────────────────────────────
 const updateMember = async (req, res) => {
   const { id } = req.params;
-  const { firstName, lastName, phone, dateJoined } = req.body;
+  const { firstName, lastName, phone, dateJoined, contactEmail } = req.body;
 
   try {
     const member = await Member.findByPk(id);
@@ -148,6 +149,8 @@ const updateMember = async (req, res) => {
     if (lastName)   member.lastName   = lastName;
     if (phone)      member.phone      = phone;
     if (dateJoined) member.dateJoined = dateJoined;
+    // '' clears it; undefined leaves it unchanged
+    if (contactEmail !== undefined) member.contactEmail = String(contactEmail || '').trim().toLowerCase() || null;
 
     await member.save();
     return res.json({ message: 'Member updated successfully', member });

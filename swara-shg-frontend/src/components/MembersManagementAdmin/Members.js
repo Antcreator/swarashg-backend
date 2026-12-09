@@ -18,14 +18,14 @@ const Members = () => {
   const [successMsg, setSuccessMsg]       = useState('');
 
   const [formData, setFormData] = useState({
-    email: '', password: '', firstName: '', lastName: '',
+    email: '', contactEmail: '', password: '', firstName: '', lastName: '',
     phone: '',
     dateJoined: new Date().toISOString().split('T')[0],
     registrationFee: '',
   });
 
   const [editFormData, setEditFormData] = useState({
-    firstName: '', lastName: '', phone: '', dateJoined: '',
+    firstName: '', lastName: '', phone: '', dateJoined: '', contactEmail: '',
   });
 
   useEffect(() => { fetchMembers(); }, []);
@@ -73,7 +73,7 @@ const Members = () => {
 
   const resetForm = () => {
     setFormData({
-      email: '', password: '', firstName: '', lastName: '',
+      email: '', contactEmail: '', password: '', firstName: '', lastName: '',
       phone: '',
       dateJoined: new Date().toISOString().split('T')[0],
       registrationFee: '',
@@ -105,6 +105,7 @@ const Members = () => {
     try {
       const res = await membersAPI.create({
         email:      formData.email,
+        contactEmail: formData.contactEmail,
         password:   formData.password,
         firstName:  formData.firstName,
         lastName:   formData.lastName,
@@ -151,6 +152,7 @@ const Members = () => {
       lastName:   member.lastName,
       phone:      member.phone,
       dateJoined: member.dateJoined,
+      contactEmail: member.contactEmail || '',
     });
     setShowEditModal(true);
   };
@@ -278,7 +280,8 @@ const Members = () => {
                 <tr>
                   <th>Member ID</th>
                   <th>Name</th>
-                  <th>Email</th>
+                  <th>Login Email</th>
+                  <th>Contact Email</th>
                   <th>Phone</th>
                   <th>Total Savings</th>
                   <th>Months Paid</th>
@@ -307,6 +310,7 @@ const Members = () => {
                     </td>
                     <td>{member.firstName} {member.lastName}</td>
                     <td>{member.email}</td>
+                    <td>{member.contactEmail || <span style={{ color: '#bbb' }}>—</span>}</td>
                     <td>{member.phone}</td>
                     <td>{formatCurrency(member.total_savings)}</td>
                     <td>{member.monthsPaid}</td>
@@ -422,6 +426,19 @@ const Members = () => {
                         ⚠ {formErrors.email}
                       </p>
                     )}
+                  </div>
+
+                  <div className="form-group">
+                    <label>
+                      Contact Email{' '}
+                      <span style={{ color: '#888', fontWeight: 400 }}>— where notifications are sent (optional)</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={formData.contactEmail}
+                      placeholder="e.g. member@gmail.com"
+                      onChange={e => setFormData({ ...formData, contactEmail: e.target.value })}
+                    />
                   </div>
 
                   <div className="form-group">
@@ -578,6 +595,16 @@ const Members = () => {
                       value={editFormData.phone}
                       required
                       onChange={e => setEditFormData({ ...editFormData, phone: e.target.value })}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Contact Email <span style={{ color: '#888', fontWeight: 400 }}>— notifications go here</span></label>
+                    <input
+                      type="email"
+                      value={editFormData.contactEmail}
+                      placeholder="e.g. member@gmail.com"
+                      onChange={e => setEditFormData({ ...editFormData, contactEmail: e.target.value })}
                     />
                   </div>
 

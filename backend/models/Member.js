@@ -31,6 +31,11 @@ const Member = sequelize.define('Member', {
     type: DataTypes.STRING(20),
     allowNull: false,
   },
+  // Personal address where notification emails are delivered (Gmail, Yahoo, etc.). Optional.
+  contactEmail: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+  },
   dateJoined: {
     type: DataTypes.DATEONLY,
     allowNull: false,
