@@ -45,7 +45,15 @@ const resolveRecipient = async (to) => {
       { replacements: { to } }
     );
     const c = rows && rows[0] && rows[0].contactEmail;
-    return c && String(c).trim() ? String(c).trim() : to;
+    if (c && String(c).trim()) return String(c).trim();
+    // Accounts without a member record (e.g. admins): optional Railway variable
+    //   EMAIL_ALIASES={"cliff.ochino@swara-shg.com":"cliffochino@gmail.com"}
+    try {
+      const map = JSON.parse(process.env.EMAIL_ALIASES || '{}');
+      const key = Object.keys(map).find((k) => k.toLowerCase() === String(to).toLowerCase());
+      if (key && map[key]) return map[key];
+    } catch (_) { /* bad JSON: ignore */ }
+    return to;
   } catch (e) {
     console.error('[EMAIL] contact lookup failed, using login email:', e.message);
     return to;
