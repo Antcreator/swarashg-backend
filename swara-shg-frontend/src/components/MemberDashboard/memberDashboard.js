@@ -15,6 +15,15 @@ const CURRENT_YEAR = new Date().getFullYear();
 const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const TRANSACTION_FEE = 108;
 
+// Financial year runs 1 Dec - 30 Nov (Nairobi). "Other" only counts deposits made in the current financial year,
+// so it starts again from zero after the year-end reset (deposit history itself is kept untouched).
+const financialYearStart = () => {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit' })
+    .formatToParts(new Date()).reduce((a, x) => ({ ...a, [x.type]: x.value }), {});
+  const y = Number(p.year), m = Number(p.month);
+  return new Date(Date.UTC(m === 12 ? y : y - 1, 11, 1) - 3 * 3600 * 1000); // 1 Dec 00:00 Nairobi
+};
+
 // ── Arrears penalty months: anniversary-based, not calendar-month ─────────────
 // Month 1 runs from the day AFTER the due date to the same day of the next month,
 // month 2 to the same day the month after, and so on. Loan due 12 Sep:
@@ -271,7 +280,8 @@ const MemberDashboard = () => {
     try {
       const res = await depositsAPI.getSummary(id);
       const deposits = res.data.deposits || [];
-      const distributed = deposits.filter(d => d.depositStatus === 'distributed');
+      const fyStart = financialYearStart();
+      const distributed = deposits.filter(d => d.depositStatus === 'distributed' && new Date(d.createdAt) >= fyStart);
       setDepositSummary({
         othersTotal:      distributed.reduce((sum, d) => sum + Number(d.othersAmount    || 0), 0),
         seedCapitalTotal: distributed.reduce((sum, d) => sum + Number(d.seedCapitalAmount || 0), 0),

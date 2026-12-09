@@ -10,6 +10,15 @@ const FINE_LABELS = { savings_late: 'Savings Fine', chamaa_late: 'Chamaa Fine', 
 
 const TRANSACTION_FEE = 108;
 
+// Financial year runs 1 Dec - 30 Nov (Nairobi). "Other" only counts deposits made in the current financial year,
+// so it starts again from zero after the year-end reset (deposit history itself is kept untouched).
+const financialYearStart = () => {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit' })
+    .formatToParts(new Date()).reduce((a, x) => ({ ...a, [x.type]: x.value }), {});
+  const y = Number(p.year), m = Number(p.month);
+  return new Date(Date.UTC(m === 12 ? y : y - 1, 11, 1) - 3 * 3600 * 1000); // 1 Dec 00:00 Nairobi
+};
+
 const MemberTransactions = () => {
   const [members, setMembers]               = useState([]);
   const [selectedMember, setSelectedMember] = useState(null);
@@ -118,7 +127,10 @@ const MemberTransactions = () => {
       const distributed = depositRes.status === 'fulfilled'
         ? (depositRes.value.data.deposits || []).filter(d => d.depositStatus === 'distributed')
         : [];
-      const depositOther = distributed.reduce((s, d) => s + Number(d.othersAmount || 0), 0);
+      const fyStart = financialYearStart();
+      const depositOther = distributed
+        .filter(d => new Date(d.createdAt) >= fyStart)
+        .reduce((s, d) => s + Number(d.othersAmount || 0), 0);
 
       const liveSeedCapital = seedRes.status === 'fulfilled'
         ? Number(seedRes.value.data?.totalSeedCapital || 0)
