@@ -22,9 +22,14 @@ const financialYearStart = () => {
 };
 // Seed recorded before the new year began (8 Dec 2026 and earlier) is the opening balance and does NOT
 // count toward the new year's 3,000. Override with SEED_COUNT_FROM=YYYY-MM-DD.
-const SEED_COUNT_FROM = new Date(`${process.env.SEED_COUNT_FROM || '2026-12-09'}T00:00:00+03:00`);
+// seed_capital.paymentDate is a DATE-only column, so compare plain 'YYYY-MM-DD' strings (not timestamps).
+const SEED_COUNT_FROM_STR = process.env.SEED_COUNT_FROM || '2026-12-09';
+const fyStartStr = () => {
+  const { month, year } = nairobiMonthYear();
+  return `${month === 12 ? year : year - 1}-12-01`;
+};
 const getYearlyObligations = async (memberId) => {
-  const fyStart = new Date(Math.max(financialYearStart().getTime(), SEED_COUNT_FROM.getTime()));
+  const fyStart = [fyStartStr(), SEED_COUNT_FROM_STR].sort().pop(); // the later date
   const { year } = nairobiMonthYear();
   const seedPaid = Number(await SeedCapital.sum('amount', { where: { memberId, paymentDate: { [Op.gte]: fyStart } } })) || 0;
   const agmPaid  = Number(await AgmFee.sum('amount', { where: { memberId, year } })) || 0;
