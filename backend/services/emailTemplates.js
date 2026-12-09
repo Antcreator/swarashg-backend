@@ -22,125 +22,105 @@ const fdt = (d) => d
 //  DESIGN TOKENS
 // ─────────────────────────────────────────────
 const T = {
-  // Core palette
-  ink:       '#0f0f13',
-  inkMid:    '#4a4a5a',
-  inkLight:  '#9898aa',
+  ink:       '#0f172a',
+  inkMid:    '#475569',
+  inkLight:  '#94a3b8',
   surface:   '#ffffff',
-  canvas:    '#f5f4f0',
-  border:    '#e8e7e2',
+  canvas:    '#f1f5f9',
+  border:    '#e2e8f0',
 
   // Brand
-  brand:     '#1a1a2e',
-  brandAccent:'#4f46e5',
+  brand:       '#14532d',
+  brandDark:   '#0b3b20',
+  brandAccent: '#16a34a',
+  gold:        '#fbbf24',
 
   // Semantic
-  green:     '#059669',
-  greenBg:   '#ecfdf5',
-  greenBorder:'#6ee7b7',
+  green:  '#15803d', greenBg:  '#f0fdf4', greenBorder:  '#bbf7d0',
+  blue:   '#1d4ed8', blueBg:   '#eff6ff', blueBorder:   '#bfdbfe',
+  amber:  '#b45309', amberBg:  '#fffbeb', amberBorder:  '#fde68a',
+  red:    '#b91c1c', redBg:    '#fef2f2', redBorder:    '#fecaca',
+  purple: '#6d28d9', purpleBg: '#f5f3ff', purpleBorder: '#ddd6fe',
 
-  blue:      '#1d4ed8',
-  blueBg:    '#eff6ff',
-  blueBorder:'#93c5fd',
-
-  amber:     '#d97706',
-  amberBg:   '#fffbeb',
-  amberBorder:'#fcd34d',
-
-  red:       '#dc2626',
-  redBg:     '#fef2f2',
-  redBorder: '#fca5a5',
-
-  purple:    '#7c3aed',
-  purpleBg:  '#f5f3ff',
-  purpleBorder:'#c4b5fd',
-
-  // Typography
-  fontBase: `'Georgia', 'Times New Roman', serif`,
-  fontMono: `'Courier New', Courier, monospace`,
+  fontBase: `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`,
+  fontMono: `'SFMono-Regular', Consolas, 'Courier New', monospace`,
 };
+
+// Light tint for the header pill, keyed by accent colour (email clients ignore #rrggbbaa)
+const TINT = {
+  [T.green]: T.greenBg, [T.blue]: T.blueBg, [T.amber]: T.amberBg, [T.red]: T.redBg,
+  [T.purple]: T.purpleBg, [T.brandAccent]: T.greenBg,
+};
+const tintOf = (c) => TINT[c] || T.canvas;
 
 // ─────────────────────────────────────────────
 //  BASE LAYOUT
 // ─────────────────────────────────────────────
 const layout = (content, opts = {}) => {
-  const { accentColor = T.brandAccent, badgeLabel = 'Member Notification' } = opts;
+  const { accentColor = T.brandAccent, badgeLabel = 'Notification' } = opts;
+  const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Nairobi' });
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light">
-  <!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+  <meta name="supported-color-schemes" content="light">
 </head>
 <body style="margin:0;padding:0;background-color:${T.canvas};-webkit-text-size-adjust:100%;font-family:${T.fontBase}">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-    style="background-color:${T.canvas};padding:40px 16px">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${T.canvas};padding:32px 12px">
     <tr><td align="center">
-      <!--[if mso]><table role="presentation" width="600"><tr><td><![endif]-->
       <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"
-        style="max-width:600px;width:100%;background:${T.surface};border-radius:16px;
-               overflow:hidden;box-shadow:0 4px 24px rgba(15,15,19,0.10),0 1px 4px rgba(15,15,19,0.06)">
+        style="max-width:600px;width:100%;background:${T.surface};border:1px solid ${T.border};border-radius:16px;overflow:hidden">
 
-        <!-- HEADER STRIPE -->
+        <!-- BRAND BAR -->
         <tr>
-          <td style="height:5px;background:linear-gradient(90deg,${T.brand} 0%,${accentColor} 100%)"></td>
-        </tr>
-
-        <!-- HEADER -->
-        <tr>
-          <td style="background:${T.brand};padding:32px 40px 28px">
+          <td style="background:${T.brand};padding:20px 32px">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
               <tr>
-                <td>
-                  <p style="margin:0;font-family:${T.fontBase};font-size:11px;font-weight:600;
-                             letter-spacing:0.12em;text-transform:uppercase;color:${accentColor};
-                             opacity:0.9">Swara Self Help Group</p>
-                  <h1 style="margin:8px 0 0;font-family:${T.fontBase};font-size:26px;font-weight:700;
-                              color:#ffffff;letter-spacing:-0.01em;line-height:1.2">
-                    ${badgeLabel}
-                  </h1>
+                <td style="vertical-align:middle">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                    <td style="width:38px;height:38px;background:${T.gold};border-radius:10px;text-align:center;
+                               font-family:${T.fontBase};font-size:20px;font-weight:800;color:${T.brandDark};line-height:38px">S</td>
+                    <td style="padding-left:12px;font-family:${T.fontBase};color:#ffffff">
+                      <div style="font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:1.2">Swara SHG</div>
+                      <div style="font-size:11px;color:#bbf7d0;letter-spacing:0.06em;text-transform:uppercase;margin-top:2px">Self Help Group</div>
+                    </td>
+                  </tr></table>
                 </td>
-                <td align="right" style="vertical-align:top">
-                  <div style="display:inline-block;background:rgba(255,255,255,0.08);
-                               border:1px solid rgba(255,255,255,0.12);border-radius:50px;
-                               padding:6px 14px;font-family:${T.fontBase};font-size:11px;
-                               color:rgba(255,255,255,0.5);letter-spacing:0.04em">
-                    ${new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric', timeZone:'Africa/Nairobi' })}
-                  </div>
-                </td>
+                <td align="right" style="vertical-align:middle;font-family:${T.fontBase};font-size:12px;color:#bbf7d0">${today}</td>
               </tr>
             </table>
+          </td>
+        </tr>
+        <tr><td style="height:4px;background:${accentColor};line-height:4px;font-size:0">&nbsp;</td></tr>
+
+        <!-- TITLE -->
+        <tr>
+          <td style="padding:30px 32px 0">
+            <span style="display:inline-block;background:${tintOf(accentColor)};color:${accentColor};border-radius:999px;
+                         padding:5px 12px;font-family:${T.fontBase};font-size:11px;font-weight:700;
+                         letter-spacing:0.08em;text-transform:uppercase">${badgeLabel}</span>
           </td>
         </tr>
 
         <!-- BODY -->
         <tr>
-          <td style="padding:36px 40px 28px">
+          <td style="padding:16px 32px 30px">
             ${content}
           </td>
         </tr>
 
         <!-- FOOTER -->
         <tr>
-          <td style="background:${T.canvas};border-top:1px solid ${T.border};padding:20px 40px">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td>
-                  <p style="margin:0;font-family:${T.fontBase};font-size:11px;color:${T.inkLight};line-height:1.6">
-                    This is an automated notification from Swara SHG. Please do not reply to this email.<br>
-                    <span style="color:${T.border}">─────</span>
-                    &nbsp;© ${new Date().getFullYear()} Swara Self Help Group &nbsp;
-                    <span style="color:${T.border}">─────</span>
-                  </p>
-                </td>
-              </tr>
-            </table>
+          <td style="background:#f8fafc;border-top:1px solid ${T.border};padding:20px 32px">
+            <p style="margin:0;font-family:${T.fontBase};font-size:12px;color:${T.inkLight};line-height:1.6">
+              This is an automated message from Swara SHG. Please do not reply to this email.<br>
+              &copy; ${new Date().getFullYear()} Swara Self Help Group
+            </p>
           </td>
         </tr>
-
       </table>
-      <!--[if mso]></td></tr></table><![endif]-->
     </td></tr>
   </table>
 </body>
@@ -153,27 +133,26 @@ const layout = (content, opts = {}) => {
 
 /** Opening salutation */
 const greeting = (name) =>
-  `<p style="margin:0 0 20px;font-family:${T.fontBase};font-size:16px;color:${T.inkMid};line-height:1.6">
-    Dear <strong style="color:${T.ink}">${name}</strong>,
+  `<p style="margin:0 0 14px;font-family:${T.fontBase};font-size:22px;font-weight:700;color:${T.ink};letter-spacing:-0.01em;line-height:1.3">
+    Hello ${name},
   </p>`;
 
 /** Body paragraph */
 const para = (html, style = '') =>
-  `<p style="margin:0 0 16px;font-family:${T.fontBase};font-size:15px;color:${T.inkMid};line-height:1.7;${style}">${html}</p>`;
+  `<p style="margin:0 0 16px;font-family:${T.fontBase};font-size:15px;color:${T.inkMid};line-height:1.65;${style}">${html}</p>`;
 
 /** Key-value data table */
 const dataTable = (rows, opts = {}) => {
-  const { accentColor = T.blue, bgColor = T.blueBg, borderColor = T.blueBorder } = opts;
+  const { borderColor = T.border } = opts;
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-    style="border-radius:10px;overflow:hidden;border:1px solid ${borderColor};margin:20px 0">
+    style="border:1px solid ${borderColor};border-radius:12px;margin:20px 0;border-collapse:separate;overflow:hidden">
     ${rows.map(([label, value], i) => `
-    <tr style="background:${i % 2 === 0 ? bgColor : T.surface}">
-      <td style="padding:11px 18px;font-family:${T.fontBase};font-size:12px;
-                 font-weight:600;letter-spacing:0.04em;text-transform:uppercase;
-                 color:${T.inkLight};width:42%;border-right:1px solid ${borderColor}">${label}</td>
-      <td style="padding:11px 18px;font-family:${T.fontBase};font-size:14px;
-                 font-weight:600;color:${T.ink}">${value}</td>
+    <tr>
+      <td style="padding:13px 18px;font-family:${T.fontBase};font-size:13px;color:${T.inkMid};
+                 ${i < rows.length - 1 ? `border-bottom:1px solid ${T.border};` : ''}width:45%">${label}</td>
+      <td align="right" style="padding:13px 18px;font-family:${T.fontBase};font-size:14px;font-weight:600;color:${T.ink};
+                 ${i < rows.length - 1 ? `border-bottom:1px solid ${T.border};` : ''}">${value}</td>
     </tr>`).join('')}
   </table>`;
 };
@@ -183,13 +162,13 @@ const heroStat = (label, value, opts = {}) => {
   const { color = T.green, bg = T.greenBg, border = T.greenBorder } = opts;
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-    style="background:${bg};border:1px solid ${border};border-radius:12px;margin:20px 0">
+    style="background:${bg};border:1px solid ${border};border-radius:14px;margin:20px 0">
     <tr>
-      <td style="padding:24px 28px;text-align:center">
-        <p style="margin:0;font-family:${T.fontBase};font-size:11px;font-weight:600;
-                   letter-spacing:0.1em;text-transform:uppercase;color:${color};opacity:0.7">${label}</p>
-        <p style="margin:10px 0 0;font-family:${T.fontBase};font-size:36px;font-weight:700;
-                   color:${color};letter-spacing:-0.02em;line-height:1">${value}</p>
+      <td style="padding:22px 24px;text-align:center">
+        <p style="margin:0;font-family:${T.fontBase};font-size:12px;font-weight:600;
+                   letter-spacing:0.08em;text-transform:uppercase;color:${color}">${label}</p>
+        <p style="margin:8px 0 0;font-family:${T.fontBase};font-size:38px;font-weight:800;
+                   color:${color};letter-spacing:-0.02em;line-height:1.1">${value}</p>
       </td>
     </tr>
   </table>`;
@@ -200,21 +179,21 @@ const splitStat = (left, right) => `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0">
     <tr>
       <td width="48%" style="background:${T.greenBg};border:1px solid ${T.greenBorder};
-                               border-radius:10px;padding:20px;text-align:center;vertical-align:top">
+                               border-radius:14px;padding:18px;text-align:center;vertical-align:top">
         <p style="margin:0;font-family:${T.fontBase};font-size:11px;font-weight:600;
-                   letter-spacing:0.08em;text-transform:uppercase;color:${T.green};opacity:0.8">${left.label}</p>
-        <p style="margin:10px 0 4px;font-family:${T.fontBase};font-size:26px;font-weight:700;
+                   letter-spacing:0.08em;text-transform:uppercase;color:${T.green}">${left.label}</p>
+        <p style="margin:8px 0 4px;font-family:${T.fontBase};font-size:24px;font-weight:800;
                    color:${T.green};letter-spacing:-0.02em">${left.value}</p>
-        ${left.sub ? `<p style="margin:0;font-family:${T.fontBase};font-size:11px;color:${T.inkLight}">${left.sub}</p>` : ''}
+        ${left.sub ? `<p style="margin:0;font-family:${T.fontBase};font-size:11px;color:${T.inkMid}">${left.sub}</p>` : ''}
       </td>
       <td width="4%"></td>
       <td width="48%" style="background:${T.blueBg};border:1px solid ${T.blueBorder};
-                               border-radius:10px;padding:20px;text-align:center;vertical-align:top">
+                               border-radius:14px;padding:18px;text-align:center;vertical-align:top">
         <p style="margin:0;font-family:${T.fontBase};font-size:11px;font-weight:600;
-                   letter-spacing:0.08em;text-transform:uppercase;color:${T.blue};opacity:0.8">${right.label}</p>
-        <p style="margin:10px 0 4px;font-family:${T.fontBase};font-size:26px;font-weight:700;
+                   letter-spacing:0.08em;text-transform:uppercase;color:${T.blue}">${right.label}</p>
+        <p style="margin:8px 0 4px;font-family:${T.fontBase};font-size:24px;font-weight:800;
                    color:${T.blue};letter-spacing:-0.02em">${right.value}</p>
-        ${right.sub ? `<p style="margin:0;font-family:${T.fontBase};font-size:11px;color:${T.inkLight}">${right.sub}</p>` : ''}
+        ${right.sub ? `<p style="margin:0;font-family:${T.fontBase};font-size:11px;color:${T.inkMid}">${right.sub}</p>` : ''}
       </td>
     </tr>
   </table>`;
@@ -225,10 +204,10 @@ const alert = (title, body, opts = {}) => {
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
     style="background:${bg};border:1px solid ${border};border-left:4px solid ${color};
-           border-radius:10px;margin:20px 0">
+           border-radius:12px;margin:20px 0">
     <tr>
-      <td style="padding:16px 20px">
-        <p style="margin:0 0 6px;font-family:${T.fontBase};font-size:13px;font-weight:700;
+      <td style="padding:16px 18px">
+        <p style="margin:0 0 6px;font-family:${T.fontBase};font-size:14px;font-weight:700;
                    color:${color}">${icon}&nbsp;&nbsp;${title}</p>
         <p style="margin:0;font-family:${T.fontBase};font-size:13px;color:${T.inkMid};line-height:1.6">${body}</p>
       </td>
@@ -236,48 +215,54 @@ const alert = (title, body, opts = {}) => {
   </table>`;
 };
 
-/** Credentials block (styled distinctly) */
+/** Credentials block */
 const credentialBox = (email, password) => `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-    style="background:${T.ink};border-radius:12px;margin:20px 0;overflow:hidden">
+    style="background:${T.ink};border-radius:14px;margin:20px 0;overflow:hidden">
     <tr>
-      <td style="padding:10px 20px;background:rgba(255,255,255,0.05)">
-        <p style="margin:0;font-family:${T.fontMono};font-size:10px;font-weight:600;
-                   letter-spacing:0.12em;text-transform:uppercase;color:rgba(255,255,255,0.4)">
-          Your Login Credentials
-        </p>
+      <td style="padding:12px 22px;border-bottom:1px solid #1e293b">
+        <p style="margin:0;font-family:${T.fontBase};font-size:11px;font-weight:700;
+                   letter-spacing:0.1em;text-transform:uppercase;color:#94a3b8">Your login details</p>
       </td>
     </tr>
     <tr>
-      <td style="padding:20px 20px 8px">
-        <p style="margin:0 0 4px;font-family:${T.fontMono};font-size:10px;
-                   letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.4)">Email</p>
-        <p style="margin:0 0 20px;font-family:${T.fontMono};font-size:15px;
-                   color:#ffffff;letter-spacing:0.02em">${email}</p>
-        <p style="margin:0 0 4px;font-family:${T.fontMono};font-size:10px;
-                   letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.4)">Temporary Password</p>
-        <p style="margin:0 0 20px;font-family:${T.fontMono};font-size:20px;font-weight:700;
-                   color:#fbbf24;letter-spacing:0.1em">${password}</p>
+      <td style="padding:20px 22px 8px">
+        <p style="margin:0 0 4px;font-family:${T.fontBase};font-size:11px;letter-spacing:0.08em;
+                   text-transform:uppercase;color:#94a3b8">Email</p>
+        <p style="margin:0 0 18px;font-family:${T.fontMono};font-size:15px;color:#ffffff">${email}</p>
+        <p style="margin:0 0 4px;font-family:${T.fontBase};font-size:11px;letter-spacing:0.08em;
+                   text-transform:uppercase;color:#94a3b8">Temporary password</p>
+        <p style="margin:0 0 16px;font-family:${T.fontMono};font-size:20px;font-weight:700;
+                   color:${T.gold};letter-spacing:0.08em">${password}</p>
       </td>
     </tr>
   </table>`;
 
 /** Divider */
 const divider = () =>
-  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0">
-    <tr><td style="height:1px;background:${T.border}"></td></tr>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0">
+    <tr><td style="height:1px;background:${T.border};line-height:1px;font-size:0">&nbsp;</td></tr>
   </table>`;
 
-/** Footer CTA text */
+/** Button (shown only when APP_URL is set in Railway) */
+const button = (label = 'Open Swara SHG') => process.env.APP_URL
+  ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 4px"><tr>
+       <td style="background:${T.brand};border-radius:10px">
+         <a href="${process.env.APP_URL}" style="display:inline-block;padding:13px 26px;font-family:${T.fontBase};
+            font-size:14px;font-weight:700;color:#ffffff;text-decoration:none">${label}</a>
+       </td></tr></table>`
+  : '';
+
+/** Closing note + optional button */
 const cta = (text) => `
   ${divider()}
-  <p style="margin:0;font-family:${T.fontBase};font-size:13px;color:${T.inkLight};line-height:1.6;
-             font-style:italic">${text}</p>`;
+  <p style="margin:0 0 14px;font-family:${T.fontBase};font-size:13px;color:${T.inkMid};line-height:1.6">${text}</p>
+  ${button()}`;
 
-/** Success celebration row */
+/** Success banner */
 const successBanner = (text) => `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
-    style="background:${T.greenBg};border:1px solid ${T.greenBorder};border-radius:10px;margin:20px 0">
+    style="background:${T.greenBg};border:1px solid ${T.greenBorder};border-radius:12px;margin:20px 0">
     <tr>
       <td style="padding:16px 20px;text-align:center;font-family:${T.fontBase};
                  font-size:15px;font-weight:700;color:${T.green}">${text}</td>
