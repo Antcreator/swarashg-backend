@@ -81,12 +81,12 @@ const layout = (content, opts = {}) => {
                 <td style="vertical-align:middle">
                   <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
                     ${process.env.LOGO_URL
-                      ? `<td style="width:42px;height:42px"><img src="${process.env.LOGO_URL}" width="42" height="42" alt="Swara SHG"
+                      ? `<td style="width:42px;height:42px"><img src="${process.env.LOGO_URL}" width="42" height="42" alt="Swara"
                               style="display:block;width:42px;height:42px;border-radius:10px;background:#ffffff;object-fit:contain"></td>`
                       : `<td style="width:38px;height:38px;background:${T.gold};border-radius:10px;text-align:center;
                                font-family:${T.fontBase};font-size:20px;font-weight:800;color:${T.brandDark};line-height:38px">S</td>`}
                     <td style="padding-left:12px;font-family:${T.fontBase};color:#ffffff">
-                      <div style="font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:1.2">Swara SHG</div>
+                      <div style="font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:1.2">Swara</div>
                       <div style="font-size:11px;color:#bbf7d0;letter-spacing:0.06em;text-transform:uppercase;margin-top:2px">Self Help Group</div>
                     </td>
                   </tr></table>
@@ -118,7 +118,7 @@ const layout = (content, opts = {}) => {
         <tr>
           <td style="background:#f8fafc;border-top:1px solid ${T.border};padding:20px 32px">
             <p style="margin:0;font-family:${T.fontBase};font-size:12px;color:${T.inkLight};line-height:1.6">
-              This is an automated message from Swara SHG. Please do not reply to this email.<br>
+              This is an automated message from Swara. Please do not reply to this email.<br>
               &copy; ${new Date().getFullYear()} Swara Self Help Group
             </p>
           </td>
@@ -248,7 +248,7 @@ const divider = () =>
   </table>`;
 
 /** Button (shown only when APP_URL is set in Railway) */
-const button = (label = 'Open Swara SHG') => process.env.APP_URL
+const button = (label = 'Open Swara') => process.env.APP_URL
   ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 4px"><tr>
        <td style="background:${T.brand};border-radius:10px">
          <a href="${process.env.APP_URL}" style="display:inline-block;padding:13px 26px;font-family:${T.fontBase};
@@ -277,7 +277,7 @@ const successBanner = (text) => `
 //  MEMBER WELCOME
 // ═══════════════════════════════════════════════════════════════
 const memberWelcome = (member, credentials) => ({
-  subject: `Welcome to Swara SHG — Your Login Details`,
+  subject: `Welcome to Swara — Your Login Details`,
   html: layout(`
     ${greeting(member.firstName)}
     ${para(`Welcome to <strong style="color:${T.ink}">Swara Self Help Group</strong>. Your member account has been created and you are now part of our community.`)}
