@@ -237,11 +237,16 @@ const MemberDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState('');
 
+  // Maximum eligible loan as calculated by the server: (Savings − Statutory Fee) × 3.
+  // Same figure the loan application page uses, so both always agree.
+  const [maxLoanInfo, setMaxLoanInfo] = useState(null);
+
   useEffect(() => {
     fetchDashboardData();
     fetchGuaranteedLoans();
     fetchDepositTotals();
     fetchStatutory();
+    fetchMaxLoan();
     fetchYearlySavings();
     fetchYearlyFines();
     fetchMemberSeedCapital();
@@ -291,6 +296,17 @@ const MemberDashboard = () => {
         seedCapitalTotal: distributed.reduce((sum, d) => sum + Number(d.seedCapitalAmount || 0), 0),
       });
     } catch { /* silent */ }
+  };
+
+  const fetchMaxLoan = async () => {
+    try {
+      const res = await loansAPI.getMaxLoan(id);
+      setMaxLoanInfo({
+        maxLoan:      Number(res.data.maxLoan || 0),
+        totalSavings: Number(res.data.totalSavings || 0),
+        statutoryFee: Number(res.data.statutoryFee || 0),
+      });
+    } catch { /* falls back to the local calculation below */ }
   };
 
   const fetchStatutory = async () => {
@@ -432,7 +448,9 @@ const MemberDashboard = () => {
 
   // ── Max loan: (yearly savings − statutory deductions) × 3 ─────
   const totalStatutoryDeductions = statutory.statutoryFee + statutory.guarantorDeduction + statutory.other;
-  const maxLoanAmount            = Math.max(0, (yearlySavings - totalStatutoryDeductions) * 3); // (Savings − Statutory) × 3
+  const maxLoanAmount            = maxLoanInfo ? maxLoanInfo.maxLoan : Math.max(0, (yearlySavings - totalStatutoryDeductions) * 3); // (Savings − Statutory) × 3
+  const maxLoanSavings           = maxLoanInfo ? maxLoanInfo.totalSavings : yearlySavings;
+  const maxLoanStatutory         = maxLoanInfo ? maxLoanInfo.statutoryFee : totalStatutoryDeductions;
 
   const fc = (amount) => new Intl.NumberFormat('en-KE', {
     style: 'currency', currency: 'KES', minimumFractionDigits: 0,
@@ -593,14 +611,14 @@ const MemberDashboard = () => {
             <div className="hero-icon"><ClipboardList size={28} /></div>
             <div className="hero-body">
               <span className="hero-label">
-                Max Loan Amount <YearBadge />
+                Maximum Eligible Loan <YearBadge />
               </span>
               <span className={`hero-value${valuesHidden ? ' hero-value--masked' : ''}`}>
                 {mv(maxLoanAmount)}
               </span>
-              {!valuesHidden && totalStatutoryDeductions > 0 && (
+              {!valuesHidden && maxLoanStatutory > 0 && (
                 <span className="hero-sub">
-                  ({fc(yearlySavings)} − {fc(totalStatutoryDeductions)} statutory) × 3
+                  ({fc(maxLoanSavings)} − {fc(maxLoanStatutory)} statutory) × 3
                 </span>
               )}
             </div>
