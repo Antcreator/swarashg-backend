@@ -71,7 +71,7 @@ const deliver = async (target, subject, html) => {
   }
 };
 
-// ── The Office also receives every admin alert ──────────────────────────
+// ── The Office receives a copy of EVERY email the system sends ─────────
 // Office address: OFFICE_EMAIL variable, otherwise the contact email of the member "The Office".
 let officeCache = { value: undefined, at: 0 };
 const getOfficeEmail = async () => {
@@ -88,17 +88,7 @@ const getOfficeEmail = async () => {
   } catch (e) { return null; }
 };
 
-const isAdminAccount = async (email) => {
-  try {
-    const sequelize = require('../config/database');
-    const [rows] = await sequelize.query(
-      `SELECT role FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1`, { replacements: { email } }
-    );
-    return !!(rows && rows[0] && rows[0].role === 'admin');
-  } catch (e) { return false; }
-};
-
-// Every admin gets the same alert, so the Office would get one copy per admin; send it once.
+// Admin alerts are identical for every admin, so the Office would get one copy per admin; send each once.
 const recentOffice = new Map();
 const seenRecently = (key) => {
   const now = Date.now();
@@ -108,20 +98,26 @@ const seenRecently = (key) => {
   return false;
 };
 
+// Adds a small "copy of an email sent to ..." strip at the top of the Office's copy
+const officeCopyHtml = (html, sentTo) => {
+  const strip = `<div style="background:#fef3c7;color:#92400e;font-family:Arial,sans-serif;font-size:12px;
+    padding:8px 14px;text-align:center">Office copy &mdash; this email was sent to <strong>${String(sentTo)
+      .replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</strong></div>`;
+  return /<body[^>]*>/i.test(html) ? html.replace(/(<body[^>]*>)/i, `$1${strip}`) : strip + html;
+};
+
 const sendEmail = async ({ to, subject, html }) => {
   try {
     if (!to) return;
     const target = await resolveRecipient(to);
     await deliver(target, subject, html);
 
-    // Copy admin alerts to The Office (once per alert)
+    // Copy to The Office (never fails the original send)
     try {
-      if (await isAdminAccount(to)) {
-        const office = await getOfficeEmail();
-        if (office && office.toLowerCase() !== String(target).toLowerCase()
-            && !seenRecently(`${subject}|${html.length}|${html.slice(0, 400)}`)) {
-          await deliver(office, subject, html);
-        }
+      const office = await getOfficeEmail();
+      if (office && office.toLowerCase() !== String(target).toLowerCase()
+          && !seenRecently(`${subject}|${html.length}|${html.slice(0, 600)}|${html.slice(-300)}`)) {
+        await deliver(office, subject, officeCopyHtml(html, target));
       }
     } catch (e) { console.error('[EMAIL] Office copy failed:', e.message); }
   } catch (err) {
