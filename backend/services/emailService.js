@@ -60,18 +60,70 @@ const resolveRecipient = async (to) => {
   }
 };
 
+// ── Deliver one message through Resend (or SMTP fallback) ──────────────
+const deliver = async (target, subject, html) => {
+  const name = process.env.EMAIL_FROM_NAME || 'Swara SHG';
+  if (process.env.RESEND_API_KEY) {
+    const fromAddr = process.env.MAIL_FROM_ADDRESS || 'notifications@swara-shg.com';
+    await resendSend({ from: `${name} <${fromAddr}>`, to: target, subject, html });
+  } else {
+    await transporter.sendMail({ from: `"${name}" <${process.env.EMAIL_USER}>`, to: target, subject, html });
+  }
+};
+
+// ── The Office also receives every admin alert ──────────────────────────
+// Office address: OFFICE_EMAIL variable, otherwise the contact email of the member "The Office".
+let officeCache = { value: undefined, at: 0 };
+const getOfficeEmail = async () => {
+  if (process.env.OFFICE_EMAIL) return process.env.OFFICE_EMAIL.trim();
+  if (officeCache.value !== undefined && Date.now() - officeCache.at < 10 * 60 * 1000) return officeCache.value;
+  try {
+    const sequelize = require('../config/database');
+    const [rows] = await sequelize.query(
+      `SELECT "contactEmail" FROM members WHERE "firstName" = 'The' AND "lastName" = 'Office' LIMIT 1`
+    );
+    const v = rows && rows[0] && rows[0].contactEmail ? String(rows[0].contactEmail).trim() : null;
+    officeCache = { value: v, at: Date.now() };
+    return v;
+  } catch (e) { return null; }
+};
+
+const isAdminAccount = async (email) => {
+  try {
+    const sequelize = require('../config/database');
+    const [rows] = await sequelize.query(
+      `SELECT role FROM users WHERE LOWER(email) = LOWER(:email) LIMIT 1`, { replacements: { email } }
+    );
+    return !!(rows && rows[0] && rows[0].role === 'admin');
+  } catch (e) { return false; }
+};
+
+// Every admin gets the same alert, so the Office would get one copy per admin; send it once.
+const recentOffice = new Map();
+const seenRecently = (key) => {
+  const now = Date.now();
+  for (const [k, t] of recentOffice) if (now - t > 120000) recentOffice.delete(k);
+  if (recentOffice.has(key)) return true;
+  recentOffice.set(key, now);
+  return false;
+};
+
 const sendEmail = async ({ to, subject, html }) => {
   try {
     if (!to) return;
     const target = await resolveRecipient(to);
-    const name = process.env.EMAIL_FROM_NAME || 'Swara SHG';
+    await deliver(target, subject, html);
 
-    if (process.env.RESEND_API_KEY) {
-      const fromAddr = process.env.MAIL_FROM_ADDRESS || 'notifications@swara-shg.com';
-      await resendSend({ from: `${name} <${fromAddr}>`, to: target, subject, html });
-    } else {
-      await transporter.sendMail({ from: `"${name}" <${process.env.EMAIL_USER}>`, to: target, subject, html });
-    }
+    // Copy admin alerts to The Office (once per alert)
+    try {
+      if (await isAdminAccount(to)) {
+        const office = await getOfficeEmail();
+        if (office && office.toLowerCase() !== String(target).toLowerCase()
+            && !seenRecently(`${subject}|${html.length}|${html.slice(0, 400)}`)) {
+          await deliver(office, subject, html);
+        }
+      }
+    } catch (e) { console.error('[EMAIL] Office copy failed:', e.message); }
   } catch (err) {
     // Never throw — email failure must NOT break the main API response
     console.error(`[EMAIL] Failed → ${to}:`, err.message);
