@@ -340,8 +340,28 @@ const Loans = () => {
               .loans-scroll::-webkit-scrollbar { height: 12px; width: 12px; }
               .loans-scroll::-webkit-scrollbar-thumb { background: #b0b7c3; border-radius: 6px; }
               .loans-scroll::-webkit-scrollbar-track { background: #eef0f3; }
+
+              /* ── Phones: show each loan as a card instead of a wide scrolling table ── */
+              @media (max-width: 767px) {
+                .loans-scroll-btns { display: none !important; }
+                .loans-scroll { overflow: visible !important; max-height: none !important; border: none !important; background: transparent !important; }
+                .loans-scroll table, .loans-scroll tbody, .loans-scroll tr, .loans-scroll td { display: block !important; width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
+                .loans-scroll thead { display: none !important; }
+                .loans-scroll tr { background: #fff !important; border: 1px solid #e5e7eb; border-radius: 12px; margin-bottom: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+                .loans-scroll td { position: static !important; box-shadow: none !important; background: transparent !important; white-space: normal !important;
+                  display: flex !important; justify-content: space-between; align-items: center; gap: 12px; text-align: right;
+                  padding: 9px 14px !important; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+                .loans-scroll td:last-child { border-bottom: none; }
+                .loans-scroll td::before { content: attr(data-label); font-size: 12px; font-weight: 600; color: #6b7280; text-align: left; flex-shrink: 0; }
+                .loans-scroll td[data-label=""]::before { display: none; }
+                .loans-scroll td[data-label=""] { background: #f8fafc !important; justify-content: flex-start; text-align: left; font-size: 15px; }
+                .loans-scroll td[data-label="Actions"] { display: block !important; text-align: left; }
+                .loans-scroll td[data-label="Actions"]::before { display: block; margin-bottom: 6px; }
+                .loans-scroll td[data-label="Actions"] > div { min-width: 0 !important; max-width: none !important; }
+                .loans-scroll tr.row-danger { border-color: #f44336; }
+              }
             `}</style>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 12, color: '#666' }}>
+            <div className="loans-scroll-btns" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 12, color: '#666' }}>
               <span>Scroll sideways:</span>
               <button type="button" className="btn-secondary" onClick={() => scrollByX(-500)} style={{ padding: '3px 12px', fontSize: 14 }} aria-label="Scroll left">◀</button>
               <button type="button" className="btn-secondary" onClick={() => scrollByX(500)}  style={{ padding: '3px 12px', fontSize: 14 }} aria-label="Scroll right">▶</button>
@@ -364,7 +384,7 @@ const Loans = () => {
                     const isTopUp = loan.loanType === 'top_up';
                     return (
                       <tr key={loan.id} className={danger ? 'row-danger' : ''} style={danger ? { outline: '2px solid #f44336', outlineOffset: '-2px' } : {}}>
-                        <td>
+                        <td data-label="">
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             {danger && (
                               <span title="All guarantors have rejected this loan" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#f44336', color: 'white', borderRadius: '50%', width: '20px', height: '20px', fontSize: '12px', fontWeight: 'bold', flexShrink: 0, cursor: 'help' }}>!</span>
@@ -384,31 +404,31 @@ const Loans = () => {
                             </div>
                           )}
                         </td>
-                        <td>
+                        <td data-label="Loan Amount">
                           {fmt(loan.amount)}
                           {isTopUp && loan.previousBalance > 0 && (
                             <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>Clears: {fmt(loan.previousBalance)}</div>
                           )}
                         </td>
-                        <td><span style={{ background: '#fff8e1', color: '#f57f17', padding: '2px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 600 }}>{fmt(txFee(loan))}</span></td>
-                        <td>
+                        <td data-label="Tx Fee"><span style={{ background: '#fff8e1', color: '#f57f17', padding: '2px 8px', borderRadius: '10px', fontSize: '12px', fontWeight: 600 }}>{fmt(txFee(loan))}</span></td>
+                        <td data-label="Cash to Member">
                           <span style={{ background: '#e8f5e9', color: '#2e7d32', padding: '3px 10px', borderRadius: '10px', fontSize: '13px', fontWeight: 700 }}>{fmt(cashReceived(loan))}</span>
                           {isTopUp && loan.previousBalance > 0 && (
                             <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>After clearing old balance</div>
                           )}
                         </td>
-                        <td>{loan.interestRate}%</td>
-                        <td>{loan.durationMonths} mo</td>
-                        <td style={{ fontWeight: 'bold', color: '#1976d2' }}>{fmt(totalWithFee(loan))}</td>
-                        <td>{fd(loan.createdAt)}</td>
+                        <td data-label="Interest">{loan.interestRate}%</td>
+                        <td data-label="Duration">{loan.durationMonths} mo</td>
+                        <td data-label="Total Repayment" style={{ fontWeight: 'bold', color: '#1976d2' }}>{fmt(totalWithFee(loan))}</td>
+                        <td data-label="Applied On">{fd(loan.createdAt)}</td>
                         {activeTab !== 'pending' && (
                           <>
-                            <td>{fd(loan.disbursementDate)}</td>
-                            <td>{fd(loan.dueDate)}</td>
-                            <td>{fmt(loan.amountPaid)}</td>
-                            <td>{fmt(loan.remainingBalance)}</td>
-                            <td>{fmt(loan.penaltyInterest || 0)}</td>
-                            <td>
+                            <td data-label="Disbursed">{fd(loan.disbursementDate)}</td>
+                            <td data-label="Due Date">{fd(loan.dueDate)}</td>
+                            <td data-label="Paid">{fmt(loan.amountPaid)}</td>
+                            <td data-label="Balance">{fmt(loan.remainingBalance)}</td>
+                            <td data-label="Penalty">{fmt(loan.penaltyInterest || 0)}</td>
+                            <td data-label="Actioned By">
                               {loan.approvedByName ? (
                                 <div>
                                   <div style={{ fontWeight: 600, fontSize: '13px', color: loan.approvalStatus === 'rejected' ? '#c62828' : '#1976d2' }}>{loan.approvedByName}</div>
@@ -421,8 +441,8 @@ const Loans = () => {
                             </td>
                           </>
                         )}
-                        <td>{getStatusBadge(loan)}</td>
-                        <td>
+                        <td data-label="Status">{getStatusBadge(loan)}</td>
+                        <td data-label="Actions">
                           <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap', minWidth: '150px', maxWidth: '220px', whiteSpace: 'normal' }}>
                             {isStaff ? (
                               <button className="btn-secondary" onClick={() => { setSelectedLoan(loan); setShowDetailModal(true); }} style={{ fontSize: '11px', padding: '4px 8px', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
