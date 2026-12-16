@@ -66,8 +66,13 @@ const SeedCapitalPage = () => {
   const paidThisYear = (m) =>
     (m.contributions || []).reduce(
       (s, c) => (c.paymentDate && new Date(c.paymentDate) >= COUNT_FROM ? s + Number(c.amount || 0) : s), 0);
-  const dueOf    = (m) => Math.max(0, YEARLY_SEED - paidThisYear(m));
-  const targetOf = (m) => Number(m.totalSeedCapital || 0) - paidThisYear(m) + YEARLY_SEED;
+  const FULL_TARGET = 15000;
+  const openingOf = (m) => Number(m.totalSeedCapital || 0) - paidThisYear(m);
+  const isNewMember = (m) => openingOf(m) < 12000;   // new member: must reach the full 15,000
+  const dueOf    = (m) => isNewMember(m)
+    ? Math.max(0, FULL_TARGET - Number(m.totalSeedCapital || 0))
+    : Math.max(0, YEARLY_SEED - paidThisYear(m));
+  const targetOf = (m) => isNewMember(m) ? FULL_TARGET : openingOf(m) + YEARLY_SEED;
 
   const filtered = data.filter(m =>
     `${m.firstName} ${m.lastName}`.toLowerCase().includes(search.toLowerCase())

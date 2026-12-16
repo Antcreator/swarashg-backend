@@ -75,7 +75,7 @@ const SavingsRepayCard = ({ memberId, onPaid }) => {
           <div style={{ fontSize: 12, color: '#666', display: 'flex', alignItems: 'center', gap: 4 }}><ShieldCheck size={13} /> Kept in savings (not usable)</div>
           <div style={{ fontSize: 20, fontWeight: 800, color: '#e65100' }}>{fc(info.held)}</div>
           <div style={{ fontSize: 11, color: '#888', marginTop: 4 }}>
-            <div>Seed capital this year ({fc(info.seedRequired)} yearly, 1 Dec – 30 Nov): {info.seedDue > 0 ? <span style={{ color: '#e65100' }}>{info.seedPaid > 0 ? `${fc(info.seedPaid)} paid, ${fc(info.seedDue)} remaining` : `${fc(info.seedDue)} due`}</span> : <span style={{ color: '#2e7d32' }}>Paid ✓</span>}</div>
+            <div>{info.seedIsNew ? `Seed capital (target ${fc(info.seedRequired)}):` : `Seed capital this year (${fc(info.seedRequired)} yearly, 1 Dec – 30 Nov):`} {info.seedDue > 0 ? <span style={{ color: '#e65100' }}>{info.seedPaid > 0 ? `${fc(info.seedPaid)} paid, ${fc(info.seedDue)} remaining` : `${fc(info.seedDue)} due`}</span> : <span style={{ color: '#2e7d32' }}>Paid ✓</span>}</div>
             <div>AGM fee this year: {info.agmDue > 0 ? <span style={{ color: '#e65100' }}>{fc(info.agmDue)} due</span> : <span style={{ color: '#2e7d32' }}>Paid ✓</span>}</div>
             {info.liability > 0 && <div>Guarantor liability: {fc(info.liability)}</div>}
           </div>
@@ -90,14 +90,14 @@ const SavingsRepayCard = ({ memberId, onPaid }) => {
         <span><strong>Please note:</strong> You forfeit all the dividend portion the savings earned by offsetting your loan using the savings.</span>
       </div>
 
-      {/* {info.guarantees.length > 0 && (
+      {info.guarantees.length > 0 && (
         <div style={{ fontSize: 12, color: '#666', marginBottom: 12 }}>
           Your share if these loans are not repaid:
           {info.guarantees.map((g) => (
             <div key={g.loanId}>• {g.borrowerName}: {fc(g.liability)} (balance {fc(g.outstanding)} ÷ {g.guarantors} guarantor{g.guarantors === 1 ? '' : 's'})</div>
           ))}
         </div>
-      )} */}
+      )}
 
       {loans.length === 0 ? <p className="no-data">You have no loan to pay.</p> : loans.map((loan) => (
         <div key={loan.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', border: '1px solid #e5e7eb', borderRadius: 8, padding: '10px 14px', marginBottom: 8 }}>

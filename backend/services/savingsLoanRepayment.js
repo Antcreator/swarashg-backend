@@ -25,6 +25,9 @@ const financialYearStart = () => {
 // Seed recorded before the new year began (8 Dec 2026 and earlier) is the opening balance and does NOT
 // count toward the new year's 3,000. Override with SEED_COUNT_FROM=YYYY-MM-DD.
 // seed_capital.paymentDate is a DATE-only column, so compare plain 'YYYY-MM-DD' strings (not timestamps).
+// New members (opening seed capital below this) must reach the full target; others pay the yearly amount
+const SEED_NEW_MEMBER_BELOW = Number(process.env.SEED_NEW_MEMBER_BELOW) || 12000;
+const SEED_FULL_TARGET = Number(process.env.SEED_FULL_TARGET) || 15000;
 const SEED_COUNT_FROM_STR = process.env.SEED_COUNT_FROM || '2026-12-09';
 const fyStartStr = () => {
   const { month, year } = nairobiMonthYear();
@@ -35,9 +38,13 @@ const getYearlyObligations = async (memberId) => {
   const { year } = nairobiMonthYear();
   const seedPaid = Number(await SeedCapital.sum('amount', { where: { memberId, paymentDate: { [Op.gte]: fyStart } } })) || 0;
   const agmPaid  = Number(await AgmFee.sum('amount', { where: { memberId, year } })) || 0;
+  const seedAll  = Number(await SeedCapital.sum('amount', { where: { memberId } })) || 0;
+  const opening  = seedAll - seedPaid;                       // seed recorded before this year
+  const isNew    = opening < SEED_NEW_MEMBER_BELOW;          // new member: owes the full 15,000 target
+  const seedRequired = isNew ? SEED_FULL_TARGET : SEED_CAPITAL_REQUIRED;
   return {
-    seedPaid, agmPaid,
-    seedDue: Math.max(0, SEED_CAPITAL_REQUIRED - seedPaid),
+    seedPaid, agmPaid, seedRequired, seedIsNew: isNew,
+    seedDue: isNew ? Math.max(0, SEED_FULL_TARGET - seedAll) : Math.max(0, SEED_CAPITAL_REQUIRED - seedPaid),
     agmDue:  Math.max(0, AGM_FEE_ANNUAL - agmPaid),
   };
 };
@@ -84,12 +91,12 @@ const getSavingsAvailability = async (memberId) => {
   const liability = guarantees.reduce((s, g) => s + g.liability, 0);
 
   // Unpaid seed capital and this year's AGM fee are also kept back (they stay in savings, they are not paid out here)
-  const { seedPaid, agmPaid, seedDue, agmDue } = await getYearlyObligations(memberId);
+  const { seedPaid, agmPaid, seedDue, agmDue, seedRequired, seedIsNew } = await getYearlyObligations(memberId);
   const held     = seedDue + agmDue + liability;
 
   const afterGuarantees = Math.max(0, totalSavings - liability);   // used by the default deduction (it pays seed/AGM itself)
   const available       = Math.max(0, totalSavings - held);        // what the member may use to pay his loan
-  return { totalSavings, liability, seedPaid, agmPaid, seedRequired: SEED_CAPITAL_REQUIRED, agmRequired: AGM_FEE_ANNUAL, seedDue, agmDue, held, available, afterGuarantees, guarantees };
+  return { totalSavings, liability, seedPaid, agmPaid, seedRequired, seedIsNew, agmRequired: AGM_FEE_ANNUAL, seedDue, agmDue, held, available, afterGuarantees, guarantees };
 };
 
 // Moves `amount` from the borrower's savings into the loan. Caller checks the limits.
