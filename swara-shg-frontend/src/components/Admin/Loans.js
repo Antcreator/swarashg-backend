@@ -42,6 +42,8 @@ const Loans = () => {
   const { toasts, toast, dismiss } = useToast();
   const { confirm, ConfirmDialog  } = useConfirm();
 
+  const [expanded, setExpanded] = useState({});
+  const toggleExpanded = (id) => setExpanded(p => ({ ...p, [id]: !p[id] }));
   const scrollRef = useRef(null);
   const scrollByX = (dx) => scrollRef.current?.scrollBy({ left: dx, behavior: 'smooth' });
 
@@ -341,6 +343,7 @@ const Loans = () => {
               .loans-scroll::-webkit-scrollbar-thumb { background: #b0b7c3; border-radius: 6px; }
               .loans-scroll::-webkit-scrollbar-track { background: #eef0f3; }
 
+              .loan-toggle { display: none; }
               /* ── Phones: show each loan as a card instead of a wide scrolling table ── */
               @media (max-width: 767px) {
                 .loans-scroll-btns { display: none !important; }
@@ -359,6 +362,10 @@ const Loans = () => {
                 .loans-scroll td[data-label="Actions"]::before { display: block; margin-bottom: 6px; }
                 .loans-scroll td[data-label="Actions"] > div { min-width: 0 !important; max-width: none !important; }
                 .loans-scroll tr.row-danger { border-color: #f44336; }
+                .loans-scroll td[data-label=""] { flex-wrap: wrap; }
+                .loan-toggle { display: inline-flex !important; align-items: center; }
+                .loans-scroll tr.loan-collapsed td:not([data-label=""]):not([data-label="Status"]) { display: none !important; }
+                .loans-scroll tr.loan-collapsed td[data-label="Status"] { border-bottom: none; }
               }
             `}</style>
             <div className="loans-scroll-btns" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 6, marginBottom: 6, fontSize: 12, color: '#666' }}>
@@ -383,7 +390,7 @@ const Loans = () => {
                     const danger  = allGuarantorsRejected(loan);
                     const isTopUp = loan.loanType === 'top_up';
                     return (
-                      <tr key={loan.id} className={danger ? 'row-danger' : ''} style={danger ? { outline: '2px solid #f44336', outlineOffset: '-2px' } : {}}>
+                      <tr key={loan.id} className={`${danger ? 'row-danger' : ''} ${loan.approvalStatus === 'approved' && !expanded[loan.id] ? 'loan-collapsed' : ''}`} style={danger ? { outline: '2px solid #f44336', outlineOffset: '-2px' } : {}}>
                         <td data-label="">
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                             {danger && (
@@ -402,6 +409,12 @@ const Loans = () => {
                                 <RefreshCw size={10} /> Top-Up
                               </span>
                             </div>
+                          )}
+                        
+                          {loan.approvalStatus === 'approved' && (
+                            <button type="button" className="loan-toggle btn-secondary" onClick={() => toggleExpanded(loan.id)} style={{ fontSize: '12px', padding: '4px 10px', marginTop: '6px' }}>
+                              {expanded[loan.id] ? '▲ Hide details' : '▼ View details'}
+                            </button>
                           )}
                         </td>
                         <td data-label="Loan Amount">
