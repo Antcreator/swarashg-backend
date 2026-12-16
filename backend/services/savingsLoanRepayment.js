@@ -55,7 +55,7 @@ const outstandingOf = async (loan, t) => {
 };
 
 // Savings the member could lose to guarantees: for every live loan he has accepted to
-// guarantee, his share = outstanding balance ÷ number of accepted (member) guarantors.
+// guarantee, his share = (total repayment − 1/3 of principal) ÷ required guarantors (3, or 5 for loans of 80,000+), same as the dashboard.
 const getSavingsAvailability = async (memberId) => {
   const totalSavings = Math.round(Number(await Savings.sum('amount', { where: { memberId, isPaid: true } })) || 0);
 
@@ -71,10 +71,10 @@ const getSavingsAvailability = async (memberId) => {
     const loan = g.loan;
     const outstanding = await outstandingOf(loan);
     if (outstanding <= 0) continue;
-    const count = await LoanGuarantor.count({
-      where: { loanId: loan.id, approvalStatus: { [Op.in]: ['accepted', 'admin_override'] }, guarantorId: { [Op.ne]: -1 } },
-    });
-    const share = Math.ceil(outstanding / Math.max(1, count));
+    // Same formula as "Loans I Guaranteed": (total repayment − one third of the principal) ÷ required guarantors
+    const principal = Number(loan.amount || 0);
+    const count = principal < 80000 ? 3 : 5;
+    const share = Math.ceil(Math.max(0, totalRepaymentOf(loan) - principal / 3) / count);
     guarantees.push({
       loanId: loan.id,
       borrowerName: `${loan.member.firstName} ${loan.member.lastName}`,
