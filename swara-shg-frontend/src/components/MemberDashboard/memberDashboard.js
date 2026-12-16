@@ -610,7 +610,7 @@ const MemberDashboard = () => {
                 Total Savings <YearBadge />
               </span>
               <span className={`hero-value${valuesHidden ? ' hero-value--masked' : ''}`}>
-                {mv(yearlySavings)}
+                {mv(Math.max(yearlySavings, Number(maxLoanInfo?.totalSavings || 0)))}
               </span>
             </div>
           </div>
