@@ -12,6 +12,11 @@ import {
 } from 'lucide-react';
 
 const CURRENT_YEAR = new Date().getFullYear();
+// Savings entered for the next calendar year (e.g. Jan 2027 paid on 16 Dec 2026) already belong to the
+// financial year that has started, so they count as soon as their payment date has arrived.
+const inCurrentScope = (s) =>
+  s.year === CURRENT_YEAR ||
+  (s.year === CURRENT_YEAR + 1 && new Date(s.paymentDate || s.createdAt) <= new Date());
 // Financial year runs 1 Dec - 30 Nov, so December already belongs to next year's label (Dec 2026 -> FY 2027).
 // FY_LABEL is for what is DISPLAYED only; data queries below still use CURRENT_YEAR.
 const FY_LABEL = (() => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); })();
@@ -259,7 +264,7 @@ const MemberDashboard = () => {
   useEffect(() => {
     if (yearlySavings === 0 && dashboardData?.savings?.length > 0) {
       const derived = dashboardData.savings
-        .filter(s => s.year === CURRENT_YEAR && s.isPaid && Number(s.amount) > 0)
+        .filter(s => inCurrentScope(s) && s.isPaid && Number(s.amount) > 0)
         .reduce((sum, s) => sum + Number(s.amount || 0), 0);
       if (derived > 0) setYearlySavings(derived);
     }
@@ -353,10 +358,13 @@ const MemberDashboard = () => {
 
   const fetchYearlySavings = async () => {
     try {
-      const res     = await savingsAPI.getAll({ memberId: id, year: CURRENT_YEAR });
-      const records = res.data.savings || [];
+      const [cur, next] = await Promise.all([
+        savingsAPI.getAll({ memberId: id, year: CURRENT_YEAR }),
+        savingsAPI.getAll({ memberId: id, year: CURRENT_YEAR + 1 }).catch(() => ({ data: { savings: [] } })),
+      ]);
+      const records = [...(cur.data.savings || []), ...(next.data.savings || [])];
       const total   = records
-        .filter(s => s.isPaid && Number(s.amount) > 0)
+        .filter(s => inCurrentScope(s) && s.isPaid && Number(s.amount) > 0)
         .reduce((sum, s) => sum + Number(s.amount || 0), 0);
       setYearlySavings(total);
     } catch (err) {
@@ -780,7 +788,7 @@ const MemberDashboard = () => {
               Recent Savings{' '}
               <span style={{ fontSize: '13px', fontWeight: 400, color: '#888' }}>({FY_LABEL})</span>
             </h2>
-            {savings?.filter(s => s.year === CURRENT_YEAR).length > 0 ? (
+            {savings?.filter(inCurrentScope).length > 0 ? (
               <div className="table-container">
                 <table>
                   <thead>
@@ -789,7 +797,7 @@ const MemberDashboard = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {savings.filter(s => s.year === CURRENT_YEAR).map(s => (
+                    {savings.filter(inCurrentScope).map(s => (
                       <tr key={s.id}>
                         <td>{monthName(s.month)}</td>
                         <td>{s.year}</td>
