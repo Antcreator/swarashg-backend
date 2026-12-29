@@ -8,7 +8,8 @@ import {
 import './Withdrawals.css';
 import api from '../../Service/Api';
 
-const TOTAL_ROWS = 150;
+const TOTAL_ROWS = 500;   // room for several years; each year tab shows only its own entries
+const BLANK_ROWS_SHOWN = 20;
 
 const emptyRow = (rowNumber) => ({
   rowNumber, date: '', narrative: '',
@@ -29,11 +30,17 @@ const parseAmt = (v) => {
 const rowTotal = (r) =>
   parseAmt(r.loan) + parseAmt(r.chamaa) + parseAmt(r.expense) + parseAmt(r.investment) + parseAmt(r.others);
 
-const getYear = (dateStr) => {
+// Financial year runs 1 Dec – 30 Nov: December belongs to the NEXT year's tab (Dec 2026 → 2027).
+const fyOf = (dateStr) => {
   if (!dateStr) return null;
   const y = parseInt(dateStr.slice(0, 4), 10);
-  return isNaN(y) ? null : y;
+  const m = parseInt(dateStr.slice(5, 7), 10);
+  if (isNaN(y)) return null;
+  return m === 12 ? y + 1 : y;
 };
+const todayStr = () => new Date().toISOString().split('T')[0];
+const CURRENT_FY = fyOf(todayStr());
+const hasContent = (r) => !!(r.date || r.narrative || r.loan || r.chamaa || r.expense || r.investment || r.others);
 
 const WithdrawalsPage = () => {
   const [rows, setRows]               = useState(initRows);
@@ -44,7 +51,7 @@ const WithdrawalsPage = () => {
   const [saveError, setSaveError]     = useState('');
   const [filter, setFilter]           = useState('all');
   const [search, setSearch]           = useState('');
-  const [yearFilter, setYearFilter]   = useState('all');
+  const [yearFilter, setYearFilter]   = useState(String(CURRENT_FY));   // opens on the current year
 
   // Track which row indices have changed since last save
   const dirtyRows = useRef(new Set());
@@ -133,13 +140,19 @@ const WithdrawalsPage = () => {
     dirtyRows.current.add(rowIdx);
     setRows(prev => {
       const next = [...prev];
-      next[rowIdx] = { ...next[rowIdx], [field]: value };
+      let row = { ...next[rowIdx], [field]: value };
+      // New entry typed inside a year tab: give it a date in that year so it stays in the tab
+      if (!row.date && field !== 'date' && yearFilter !== 'all') {
+        const y = Number(yearFilter);
+        row.date = fyOf(todayStr()) === y ? todayStr() : `${y}-01-01`;
+      }
+      next[rowIdx] = row;
       return next;
     });
-  }, []);
+  }, [yearFilter]);
 
   const clearAll = async () => {
-    if (!window.confirm('Clear all 150 rows? This cannot be undone.')) return;
+    if (!window.confirm('Clear ALL withdrawals for ALL years? This cannot be undone.')) return;
     try {
       await api.delete('/withdrawals/clear');
       setRows(initRows());
@@ -155,15 +168,16 @@ const WithdrawalsPage = () => {
   // ── Derived values ────────────────────────────────────────────
   const availableYears = React.useMemo(() => {
     const years = new Set();
-    rows.forEach(r => { const y = getYear(r.date); if (y) years.add(y); });
+    rows.forEach(r => { const y = fyOf(r.date); if (y) years.add(y); });
+    years.add(CURRENT_FY);   // the current year's tab always exists, even when empty
     return [...years].sort((a, b) => b - a);
   }, [rows]);
 
   const rowsForYear = React.useMemo(() =>
-    yearFilter === 'all' ? rows : rows.filter(r => getYear(r.date) === Number(yearFilter)),
+    yearFilter === 'all' ? rows : rows.filter(r => fyOf(r.date) === Number(yearFilter)),
   [rows, yearFilter]);
 
-  const filledRows  = rows.filter(r => r.date || r.narrative || r.loan || r.chamaa || r.expense || r.investment || r.others);
+  const filledRows  = rows.filter(hasContent);
   const filledCount = filledRows.length;
 
   const colTotals = {
@@ -175,20 +189,26 @@ const WithdrawalsPage = () => {
   };
   const grandTotal = Object.values(colTotals).reduce((s, v) => s + v, 0);
 
-  const visibleRows = rows.map((r, i) => ({ ...r, _idx: i })).filter(r => {
-    if (yearFilter !== 'all' && getYear(r.date) !== Number(yearFilter)) return false;
-    const hasContent = r.date || r.narrative || r.loan || r.chamaa || r.expense || r.investment || r.others;
-    if (filter === 'filled' && !hasContent) return false;
-    if (search) {
-      const q = search.toLowerCase();
-      if (!r.narrative?.toLowerCase().includes(q)) return false;
-    }
-    return true;
-  });
+  const visibleRows = (() => {
+    const indexed = rows.map((r, i) => ({ ...r, _idx: i }));
+    const q = search.toLowerCase();
+    const matchesSearch = (r) => !q || r.narrative?.toLowerCase().includes(q);
 
-  const visibleFilledCount = visibleRows.filter(r =>
-    r.date || r.narrative || r.loan || r.chamaa || r.expense || r.investment || r.others
-  ).length;
+    if (yearFilter === 'all') {
+      return indexed.filter(r => (filter !== 'filled' || hasContent(r)) && matchesSearch(r));
+    }
+    const y = Number(yearFilter);
+    // This year's entries (+ undated entries, shown on the current year so nothing is lost)
+    const filled = indexed.filter(r => hasContent(r) && (fyOf(r.date) === y || (!r.date && y === CURRENT_FY)) && matchesSearch(r));
+    if (filter === 'filled' || q) return filled;
+    // Plus a few empty rows after the last used row, ready for new entries
+    const lastUsed = indexed.reduce((m, r) => (hasContent(r) ? r._idx : m), -1);
+    const empties  = indexed.filter(r => !hasContent(r));
+    const blanks   = (empties.some(r => r._idx > lastUsed) ? empties.filter(r => r._idx > lastUsed) : empties).slice(0, BLANK_ROWS_SHOWN);
+    return [...filled, ...blanks];
+  })();
+
+  const visibleFilledCount = visibleRows.filter(hasContent).length;
 
   // ── Export CSV ────────────────────────────────────────────────
   const exportCSV = () => {
@@ -301,7 +321,7 @@ const WithdrawalsPage = () => {
               <TrendingDown size={26} color="#be123c" /> Withdrawals
             </h1>
             <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '13px' }}>
-              {filledCount} of {TOTAL_ROWS} rows filled
+              {filledCount} entries recorded
               {saving && <span style={{ marginLeft:10, color:'#d97706', fontSize:'12px' }}>saving…</span>}
               {saveFlash && !saving && <span style={{ marginLeft:10, color:'#15803d', fontWeight:700, fontSize:'12px' }}>✓ Saved to server</span>}
               {dirty && !saving && !saveFlash && <span style={{ marginLeft:10, color:'#d97706', fontSize:'12px' }}>unsaved changes…</span>}
@@ -355,10 +375,9 @@ const WithdrawalsPage = () => {
           <button onClick={() => setYearFilter('all')} style={{ padding:'5px 14px', borderRadius:'20px', border:'none', cursor:'pointer', fontSize:'12px', fontWeight:600, background: yearFilter === 'all' ? '#1a1a2e' : '#e2e8f0', color: yearFilter === 'all' ? 'white' : '#475569', transition:'all 0.15s' }}>
             All Years
           </button>
-          {availableYears.length === 0 && <span style={{ fontSize:'12px', color:'#94a3b8', fontStyle:'italic' }}>No dated entries yet</span>}
-          {availableYears.map(y => (
+                    {availableYears.map(y => (
             <button key={y} onClick={() => setYearFilter(String(y))} style={{ padding:'5px 14px', borderRadius:'20px', border:'none', cursor:'pointer', fontSize:'12px', fontWeight:600, background: yearFilter === String(y) ? '#1d4ed8' : '#e2e8f0', color: yearFilter === String(y) ? 'white' : '#475569', transition:'all 0.15s' }}>
-              {y}
+              {y}{y === CURRENT_FY ? ' ●' : ''}
             </button>
           ))}
           {yearFilter !== 'all' && grandTotal > 0 && (
@@ -382,6 +401,10 @@ const WithdrawalsPage = () => {
             </div>
           )}
         </div>
+
+        <p style={{ margin:'-6px 0 12px', fontSize:'11px', color:'#94a3b8' }}>
+          Each year runs 1 Dec – 30 Nov (December entries belong to the next year's tab). A new year's tab appears automatically with empty rows.
+        </p>
 
         {/* Filter tabs + search */}
         <div style={{ display:'flex', gap:'10px', flexWrap:'wrap', marginBottom:'16px', alignItems:'center' }}>
@@ -422,7 +445,7 @@ const WithdrawalsPage = () => {
                   return (
                     <tr key={ri} style={{ background: isEven ? 'white' : '#fafafa', borderBottom:'1px solid #f0f0f0' }}>
                       <td style={{ padding:'4px 8px', textAlign:'center', color:'#94a3b8', fontSize:'11px', fontWeight:600, userSelect:'none' }}>
-                        {ri + 1}
+                        {yearFilter === 'all' ? ri + 1 : viewIdx + 1}
                       </td>
                       <td style={{ padding:'3px 6px' }}>
                         <input type="date" value={row.date} onChange={e => updateCell(ri, 'date', e.target.value)} style={cellInputStyle()} />
@@ -474,7 +497,7 @@ const WithdrawalsPage = () => {
                 })}
                 {visibleRows.length === 0 && (
                   <tr>
-                    <td colSpan={9} style={{ textAlign:'center', padding:'48px', color:'#94a3b8' }}>
+                    <td colSpan={10} style={{ textAlign:'center', padding:'48px', color:'#94a3b8' }}>
                       {yearFilter !== 'all' ? `No entries found for ${yearFilter}.` : 'No rows match your filter or search.'}
                     </td>
                   </tr>
