@@ -85,12 +85,43 @@ const MemberTransactions = () => {
         : null;
       setSelectedMember(member);
 
-      const savings = (savingsRes.status === 'fulfilled' ? savingsRes.value.data.savings || [] : []).map(s => ({
-        ...s, type: 'savings',
-        date: s.savingDate || s.paymentDate || s.createdAt,
-        description: `Savings deposit - ${s.notes || 'Regular savings'}`,
-        amount: Number(s.amount), isCredit: true,
-      }));
+      // The backend adds every deposit's savings into ONE record per month (notes list each
+      // "From deposit <code>"). Split that record back into the individual deposits so each
+      // transaction shows on its own; whatever is left over (e.g. an admin's manual entry) stays as its own line.
+      const distributedDeposits = depositRes.status === 'fulfilled'
+        ? (depositRes.value.data.deposits || []).filter(d => d.depositStatus === 'distributed')
+        : [];
+      const depositByCode = {};
+      distributedDeposits.forEach(d => { if (d.mpesaCode) depositByCode[String(d.mpesaCode).trim()] = d; });
+
+      const savings = [];
+      (savingsRes.status === 'fulfilled' ? savingsRes.value.data.savings || [] : []).forEach(s => {
+        const total   = Number(s.amount) || 0;
+        const notes   = String(s.notes || '');
+        const codes   = [...notes.matchAll(/From deposit ([^;]+)/g)].map(m => m[1].trim());
+        const matched = codes.map(c => depositByCode[c]).filter(d => d && Number(d.savingsAmount) > 0);
+        const matchedSum = matched.reduce((sum, d) => sum + Number(d.savingsAmount), 0);
+
+        // Each deposit that fed this month's record = its own transaction
+        matched.forEach(d => savings.push({
+          ...s, id: `${s.id}-dep${d.id}`, type: 'savings',
+          date: d.createdAt || s.savingDate || s.paymentDate || s.createdAt,
+          description: `Savings deposit - ${MONTHS[(s.month || 1) - 1]} ${s.year} (M-Pesa ${d.mpesaCode})`,
+          amount: Number(d.savingsAmount), isCredit: true,
+        }));
+
+        // Anything not explained by a deposit (manual entries, or records with no deposit match)
+        const rest = Math.round((total - matchedSum) * 100) / 100;
+        if (matched.length === 0 || rest > 0.5) {
+          const cleanNotes = notes.split(';').map(x => x.trim()).filter(x => x && !/^From deposit /.test(x)).join('; ');
+          savings.push({
+            ...s, type: 'savings',
+            date: s.savingDate || s.paymentDate || s.createdAt,
+            description: `Savings deposit - ${cleanNotes || (matched.length ? 'Other savings entry' : 'Regular savings')}`,
+            amount: matched.length === 0 ? total : rest, isCredit: true,
+          });
+        }
+      });
 
       const loansData = loansRes.status === 'fulfilled' ? loansRes.value.data.loans || [] : [];
       setMemberLoans(loansData);
@@ -124,9 +155,7 @@ const MemberTransactions = () => {
         : [];
       setGuaranteedLoans(guaranteed);
 
-      const distributed = depositRes.status === 'fulfilled'
-        ? (depositRes.value.data.deposits || []).filter(d => d.depositStatus === 'distributed')
-        : [];
+      const distributed = distributedDeposits;
       const fyStart = financialYearStart();
       const depositOther = distributed
         .filter(d => new Date(d.createdAt) >= fyStart)
@@ -765,4 +794,4 @@ const MemberTransactions = () => {
   );
 };
 
-export default MemberTransactions;
+export default MemberTransactions;s
