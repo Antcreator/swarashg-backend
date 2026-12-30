@@ -145,7 +145,13 @@ const MemberTransactions = () => {
         }
       }
 
-      const allTransactions = [...savings, ...loans, ...payments, ...memberFines];   // fines show under All too
+      // A fine is a charge (debit); once it is paid, the payment is a separate credit line
+      const finePayments = memberFines.filter(f => f.isPaid).map(f => ({
+        ...f, id: `${f.id}-paid`, isCredit: true,
+        date: f.paidAt || f.paymentDate || f.updatedAt || f.date,
+        description: f.description.replace(/\((Paid|Unpaid)\)/, '(Payment received)'),
+      }));
+      const allTransactions = [...savings, ...loans, ...payments, ...memberFines, ...finePayments];
       allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
       setTransactions(allTransactions);
 
