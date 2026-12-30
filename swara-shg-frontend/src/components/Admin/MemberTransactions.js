@@ -145,13 +145,14 @@ const MemberTransactions = () => {
         }
       }
 
-      // A fine is a charge (debit); once it is paid, the payment is a separate credit line
+      // A paid fine becomes a credit line (the original debit is dropped)
       const finePayments = memberFines.filter(f => f.isPaid).map(f => ({
         ...f, id: `${f.id}-paid`, isCredit: true,
         date: f.paidAt || f.paymentDate || f.updatedAt || f.date,
         description: f.description.replace(/\((Paid|Unpaid)\)/, '(Payment received)'),
       }));
-      const allTransactions = [...savings, ...loans, ...payments, ...memberFines, ...finePayments];
+      // Paid fines appear only as the credit; only unpaid fines stay as a debit
+      const allTransactions = [...savings, ...loans, ...payments, ...memberFines.filter(f => !f.isPaid), ...finePayments];
       allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
       setTransactions(allTransactions);
 
