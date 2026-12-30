@@ -145,7 +145,7 @@ const MemberTransactions = () => {
         }
       }
 
-      const allTransactions = [...savings, ...loans, ...payments];
+      const allTransactions = [...savings, ...loans, ...payments, ...memberFines];   // fines show under All too
       allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
       setTransactions(allTransactions);
 
@@ -794,4 +794,4 @@ const MemberTransactions = () => {
   );
 };
 
-export default MemberTransactions;s
+export default MemberTransactions;
